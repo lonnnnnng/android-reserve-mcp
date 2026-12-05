@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "sourceVersion": "0.6.1-dev.0",
+  "releasedBaseline": "0.6.0",
+  "published": false,
+  "tests": {
+    "passed": 145,
+    "failed": 0
+  },
+  "device": {
+    "serial": "31936bb6",
+    "model": "POCO F2 Pro"
+  },
+  "kmpRelease": {
+    "passed": true,
+    "r8": "8.13.17",
+    "mappingVersion": "2.2",
+    "dexCount": 1,
+    "businessInlineFrames": 23,
+    "result": 2300,
+    "sameRequestObject": true,
+    "resumeCount": 2,
+    "sameContinuation": true,
+    "restoration": true,
+    "limitation": "自有优化Release；非第三方生产APK；多DEX另由既有三版本压力样本覆盖；未声称跨线程hook关联"
+  },
+  "nativeJni": {
+    "passed": true,
+    "spawn": true,
+    "attach": true,
+    "delayedNativeResult": 110,
+    "javaResult": 57,
+    "nativeResult": 20,
+    "exceptionPreservedResult": 123,
+    "shutdownClosed": true,
+    "limitation": "旧Gadget错误本轮未复现，不能据本轮通过反推旧环境原因"
+  },
+  "webview": {
+    "passed": true,
+    "contract": "webview-owned-v1",
+    "operations": [
+      {
+        "operationId": 87025194,
+        "input": 17,
+        "result": 54,
+        "submitInvocationId": "f3c3fa38-9a3a-4ceb-831f-02ece9a36c9f:java:1",
+        "completeInvocationId": "f3c3fa38-9a3a-4ceb-831f-02ece9a36c9f:java:2"
+      },
+      {
+        "operationId": 87025195,
+        "input": 17,
+        "result": 54,
+        "submitInvocationId": "f3c3fa38-9a3a-4ceb-831f-02ece9a36c9f:java:3",
+        "completeInvocationId": "f3c3fa38-9a3a-4ceb-831f-02ece9a36c9f:java:4"
+      }
+    ],
+    "edges": 8,
+    "cleanupClosed": true,
+    "alive": true,
+    "limitation": "自有固定JS SHA与显式ID协议；异步Java→JS回执；响应由自有WebView拦截器提供，不是公网/TWA或任意桥接恢复"
+  },
+  "artifacts": [
+    {
+      "path": "output/kmp-release-analysis-20261205/validation.json",
+      "sha256": "1d1a7da5a48d05adb58331253458c21ec51aa074923925acde5b851682fbe216",
+      "bytes": 92281
+    },
+    {
+      "path": "output/kmp-release-runtime-20261205/strict-validation.json",
+      "sha256": "d9572672ebb54b49299908a496f95a82906a63f467b8b4673830eb4776960018",
+      "bytes": 1295
+    },
+    {
+      "path": "output/jni-recheck-20261205-matched/jni-report.json",
+      "sha256": "32e0abca6202061a949b4d25e5d11d6b8f8c78cfeb8d56d22be8aea7788b1e20",
+      "bytes": 63166
+    },
+    {
+      "path": "output/webview-causal-20261205-final/validation.json",
+      "sha256": "97105064d8a65979a1e9f693eb1acab78b5104caede20b2c1202bd93550fcd80",
+      "bytes": 8926
+    },
+    {
+      "path": "output/webview-causal-20261205-final/capture.json",
+      "sha256": "e5882334780d9710bce352faa85a14d9cd95b118be6853b7b40e29c3c8b01f3c",
+      "bytes": 40296
+    }
+  ],
+  "historicalFailures": [
+    {
+      "path": "output/jni-recheck-20261205",
+      "reason": "旧fixture签名不符，未进入Frida；匹配现有测试签名后成功"
+    },
+    {
+      "path": "output/webview-causal-20261205/validation.json",
+      "reason": "JS未消费body，CDP未见finished；保持完整终态断言并修正样本"
+    }
+  ],
+  "finalCleanup": {
+    "ownedTestAppsStopped": true,
+    "ownedFridaServerStopped": true,
+    "pocoAdbForwards": 0
+  }
+}

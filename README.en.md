@@ -2,6 +2,8 @@
 
 > See the [current increment](docs/CURRENT-INCREMENT.md) for 0.6.0 capabilities and validation. GitHub and npm are published separately; use the source tag until the npm package is published.
 
+> main also contains unreleased `0.6.1-dev.0` work: a KMP Release fixture, renewed Native/JNI validation, and an owned WebView business chain. See the [follow-up report](docs/FOLLOWUP-20261205.md).
+
 [中文版](README.md)
 
 ## What It Is

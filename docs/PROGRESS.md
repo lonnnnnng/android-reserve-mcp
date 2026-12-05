@@ -1,5 +1,6 @@
 # 实施进展
 
+> 最新：0.6.0已发布，后续0.6.1-dev.0的KMP Release、Native/JNI复验和WebView业务链见[FOLLOWUP-20261205.md](FOLLOWUP-20261205.md)。下文历史阻塞以此更新为准。
 > 2026-12-05 更正与增量见 [CURRENT-INCREMENT.md](CURRENT-INCREMENT.md)：旧 RN 两段 matcher、旧 Compose 值/顺序 matcher 的历史通过不等于新协议因果闭合。本轮增量纳入0.6.0，旧原始证据保持不变。
 
 截至2026-11-15，GitHub Release为`v0.5.4`，npm `0.5.4`按本次交付命令发布。动态关联、Mono方法观测、RN新架构 fixture、KMP publication、Godot双脚本和 Compose 扩展增量已通过对应证据；确切证据与仍未完成项以[本轮进展](CURRENT-INCREMENT.md)为准。下文保留历史发行快照，不能替代最新增量状态。

@@ -166,3 +166,7 @@ Compose可直接关联本工作区已完成的状态任务，无需Agent另写�
 ## 0.6.0：WebView时序与正文身份
 
 network/body新增共享 `elapsed`、`captureRevision` 和有界 `response.timing`/远端端点/连接复用字段。原始CDP秒、ResourceTiming毫秒与宿主观测时钟分别计算；缺失、负值、倒序或复用区间为null。正文读取期间同requestId被替换或响应修订时失败，避免错误来源配对。字段边界与验收见[迭代收尾](ITERATION-CLOSEOUT-20261205.md)。
+
+## 0.6.1-dev.0：自有WebView业务链
+
+`framework.correlate(profile="webview",path=<capture.json>)`验证固定`webview-owned-v1`，4MiB总预算、最多100请求/4000消息/2份DOM。只接受固定fixture源码SHA及显式operationId/bridge对象/会话身份；错误、截断、域内乱序和缺阶段保持partial。输入字段、复现与限制见[后续进展](FOLLOWUP-20261205.md)，该profile不在0.6.0发行包中。

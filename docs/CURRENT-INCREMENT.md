@@ -1,5 +1,7 @@
 # 2026-12-05 稳定性与显式因果关联
 
+0.6.0已发布GitHub Release且四项CI通过；随后0.6.1-dev.0的KMP Release、Native/JNI和WebView业务链见[后续进展](FOLLOWUP-20261205.md)。下方保留前一迭代验收快照。
+
 当前最终结论见 [迭代收尾](ITERATION-CLOSEOUT-20261205.md) 和 [收尾证据](evidence/closeout-20261205.json)：141/141测试、完整双binding安装通过，最终公网3/3及同IP对照8/8通过；历史间歇超时仍保留为外部稳定性限制。下方按阶段保留进展。
 
 本页增量纳入 **0.6.0**；0.5.4 安装不包含这些增量。GitHub Release 与用户手动 npm 发布分别验收。保持 20 个顶层工具，CI 仍只在 Release published 时触发。下方阶段记录与证据 JSON 保留验收当时状态。

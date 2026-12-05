@@ -2,6 +2,8 @@
 
 > 0.6.0 的能力与验收见[当前进展](docs/CURRENT-INCREMENT.md)。GitHub Release 与 npm 分开发布；npm 发布前可从对应 tag 运行源码。
 
+> main当前包含未发布的`0.6.1-dev.0`，KMP Release、Native/JNI复验和WebView业务链见[后续进展](docs/FOLLOWUP-20261205.md)。
+
 [English](README.en.md)
 
 ## 是什么

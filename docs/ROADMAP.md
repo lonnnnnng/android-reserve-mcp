@@ -42,8 +42,8 @@
 | Flutter | ARM64 AOT 与 channel 注册/handler 静态候选；vendor `NewLocalRef` typed bridge 在 POCO/ART36/Frida17.23.2 上完成 success/error、数组和压力验证；自有 R8 fixture 的 MethodChannel primitive/object 与 EventChannel `k5.a(Integer)` 多次回复均通过 | 任意 Flutter/Dart ABI、完整 R8 控制流合并和 VM service 仍未完成；跨设备/ROM本轮未执行 |
 | Compose | Kotlin metadata、Composer、状态读写和调用点候选；POCO上自有 `mutableIntStateOf` 与 `derivedStateOf(state*2)` 点击→写入→重组三次通过；2026-12-05 自有显式操作/状态对象/coroutine协议三轮通过，旧扩展报告仅为场景检查 | 仅覆盖POCO/Android16/ARM64与自有样本；matcher 依赖显式 hook、正常返回事件和 fixture marker，不能外推任意 Compose 应用 |
 | RN/Hermes | HBC84稳定；HBC99可显式实验反汇编；Java Promise resolve/reject边界通过；POCO debug inspector取得`scriptId=3`；自有新架构 APK 的 Cxx TurboModule/JSI、Android Fabric/codegen 以及2026-12-05 同一操作的 JSI/native/Fabric回执/commit 六阶段连续三次通过（旧报告只有两段关联）；第三方开放 inspector 探测和 fail-closed 证据已加入 | HBC99非正式兼容；任意生产APK静默注入、`.then()`、第三方完整JSI/Fabric事件图未完成；要求目标自行开放Metro inspector或提供可修改debug fixture |
-| WebView | 自有拦截页面 initiator→scriptId→SHA/AST 已通过；历史存在1成功/2期限取消；收尾三轮200通过及同IP对照8/8通过 | 当前收尾批次3/3通过且耗时/来源可复核；历史间歇超时根因未确定，不保证长期公网；JS→Java业务因果、TWA专项未完成 |
-| Native/JNI | 静态分析、JNI注册观测和此前延迟模块样本通过 | 当前环境重新 spawn Native hook 被 REA Gadget 条件阻塞，尚未完成稳定复验 |
+| WebView | 自有拦截页面 initiator→scriptId→SHA/AST 已通过；历史存在1成功/2期限取消；收尾三轮200通过及同IP对照8/8通过 | 当前收尾批次3/3通过且耗时/来源可复核；历史间歇超时根因未确定，不保证长期公网；0.6.1-dev.0自有显式JS→Java异步→JS/DOM链已通过；任意桥接和TWA未完成 |
+| Native/JNI | 静态分析、JNI注册观测和此前延迟模块样本通过 | 2026-12-05已重新通过spawn/attach、延迟SO与JNI动态注册；旧Gadget失败原件保留，不反推历史原因 |
 | MAUI/.NET | assembly store、ILSpy、Mono窄ABI和NoInlining样本通过；POCO已捕获实例Int32、字符串和 bool 方法，long/float业务fixture也已执行且 Mono observer 已通过 | 原Release内联方法只定位不命中；未声明schema的array/object、CoreCLR、NativeAOT、复杂托管ABI未覆盖 |
 | Godot | Godot 4.3/GDRE GDScript PCK fixture 已覆盖两个脚本、两个场景和资源引用 | 更多版本、C#、复杂场景资源图和自定义加密未覆盖 |
 
@@ -74,6 +74,8 @@
 保留已有通用容器、Native、托管和 Ark 固定 CLI 适配，不把它们写成完整框架支持。
 
 ## 推荐下一步
+
+本轮顺序已落实，见[发布与后续进展](FOLLOWUP-20261205.md)。0.6.0与后续0.6.1-dev.0分开交付。
 
 1. 维护当前固定样本的回放与版本摘要，发布前运行本地 gates。
 2. 扩充真实生产配对的 APK/mapping；已有三版R8回归，WebView采集/分类已收尾，保留公网间歇等待限制，出现新失败时按时序取证。

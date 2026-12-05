@@ -10,7 +10,8 @@ import { fixtureApp, packageName } from './fixture-app.mjs';
 
 const serial = process.argv[2];
 if (!serial || !/^[A-Za-z0-9._:-]+$/.test(serial) || serial.startsWith('-')) throw new Error('必须显式设备serial');
-const root = path.resolve('output/device-smoke'), workspace = path.join(root, 'jni-work');
+const root = path.resolve(process.argv[3] || 'output/device-smoke'), workspace = path.join(root, 'jni-work');
+if (process.argv[3] && await fs.stat(path.join(root,'jni-report.json')).catch(()=>null)) throw new Error('保留已有JNI报告，请选择新目录');
 const apk = await fixtureApp(root, { dynamicJni: true, dynamicNative: true });
 const adb = async args => checked(await run(await tool('adb'), ['-s', serial, ...args], { timeoutMs: 60000 }), '自有样本设备操作');
 await adb(['get-state']); await adb(['install', '-r', apk]);
@@ -55,6 +56,7 @@ const scriptId = r => { const v = unpack(r); return (v.normalized_result || v).s
 const className = packageName + '.MainActivity';
 const registration = { action: 'trace-jni', className: className + '$DynamicTarget', maxEvents: 24, maxMethods: 4 };
 let passed = false;
+const cleanupErrors=[];
 try {
   await client.connect(transport);
   await adb(['shell', 'am', 'force-stop', packageName]);
@@ -117,6 +119,16 @@ try {
   passed = true;
   console.log('真实JNI动态注册/失败/撤销、延迟模块等待与hook、隐藏函数RVA、Java57/Native20关联、原异常保持与attach/spawn通过');
 } finally {
-  await client.close(); await adb(['shell', 'am', 'force-stop', packageName]);
-  await fs.writeFile(path.join(root, 'jni-report.json'), JSON.stringify({ passed, serial, packageName, results, captured, fixtureEvidence }, null, 2));
+  // long: 清理失败也必须落报告，不能让最需要诊断的现场因finally抛错而消失。
+  try { await client.close(); } catch(error) { cleanupErrors.push(String(error)); }
+  try { await adb(['shell', 'am', 'force-stop', packageName]); } catch(error) { cleanupErrors.push(String(error)); }
+  let shutdown=[];
+  for(let i=0;i<50;i++) {
+    shutdown=await Promise.all((await fs.readdir(workspace).catch(()=>[])).filter(name=>/^shutdown-.*\.json$/.test(name)).map(async name=>JSON.parse(await fs.readFile(path.join(workspace,name),'utf8'))));
+    if(shutdown.length && shutdown.every(row=>row.closed && row.state==='finished'))break;
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  passed &&= !cleanupErrors.length && shutdown.length>0 && shutdown.every(row=>row.closed && row.state==='finished');
+  await fs.writeFile(path.join(root, 'jni-report.json'), JSON.stringify({ passed, serial, packageName, results, captured, fixtureEvidence,cleanupErrors,shutdown }, null, 2));
+  if(!passed)process.exitCode=1;
 }

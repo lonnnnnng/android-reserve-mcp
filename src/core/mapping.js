@@ -28,6 +28,14 @@ export function parseMapping(source, { maximumRecords = 200000 } = {}) {
     const existing = group.methods.get(key);
     if (existing) {
       existing.sourceLines.push(...pending.sourceLines);
+      // long: R8把同一残留方法拆成多个行号区间；后续区间的业务内联帧不能因合并方法记录而丢失。
+      if (pending.inlinedFrames?.length) {
+        existing.inlinedFrames = [...(existing.inlinedFrames || []), ...pending.inlinedFrames];
+        if (existing.inlinedFrames.length > 256) {
+          existing.inlinedFrames.length = 256; partial = true;
+          warn({ kind: 'inline-frame-budget', maximumFrames: 256, originalName: pending.originalName });
+        }
+      }
       if (existing.residualDescriptor && pending.residualDescriptor && existing.residualDescriptor !== pending.residualDescriptor) existing.conflict = true;
       else existing.residualDescriptor ||= pending.residualDescriptor;
       existing.conflict ||= pending.conflict;

@@ -1,5 +1,6 @@
 # 当前能力与适用范围
 
+> 最新：0.6.0已发布，后续0.6.1-dev.0的KMP Release、Native/JNI复验和WebView业务链见[FOLLOWUP-20261205.md](FOLLOWUP-20261205.md)。下文历史阻塞以此更新为准。
 > 2026-12-05 更正与增量见 [CURRENT-INCREMENT.md](CURRENT-INCREMENT.md)：旧 RN 两段 matcher、旧 Compose 值/顺序 matcher 的历史通过不等于新协议因果闭合。本轮增量纳入0.6.0，旧原始证据保持不变。
 
 核对日期2026-12-05。版本0.6.0；GitHub与npm分开发行，本表记录源码能力与限制。历史验证见[VALIDATION.md](VALIDATION.md)，调用见[ADVANCED-ANALYSIS.md](ADVANCED-ANALYSIS.md)、[ENGINES.md](ENGINES.md)。

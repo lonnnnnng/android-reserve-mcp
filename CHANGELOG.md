@@ -1,5 +1,13 @@
 # 变更记录
 
+## 未发布 — 0.6.1-dev.0
+
+- 修复R8同一残留方法后续行号区间的内联帧丢失，累计预算超限降级unknown。
+- 新增可重复构建的KMP订单Release样本，验证同构建mapping、业务内联、协程恢复引用、同订单回执和两次同continuation恢复。
+- Native/JNI在POCO重新通过spawn/attach、延迟模块、注册/撤销、原异常和隐藏RVA同调用关联；旧Gadget失败原件保持。
+- 增加自有WebView显式异步桥接协议及framework.correlate(profile=webview)，两次真实点击连接JS调用点、Java异步回复、DOM与ack；错误/缺失/截断保持partial。
+- 145项测试通过，真机与限制见docs/FOLLOWUP-20261205.md；不属于v0.6.0 tag，未发布npm。
+
 ## 0.6.0 — 2026-12-05
 
 - Compose关联支持sourceJobId+scriptId，直接读取已完成的Frida status快照；保留来源与原始顺序，逐条截断/序号缺口/脚本错误/跨进程降级partial。OpenCode1.19.6和Pi1.8.0真实模型完整流程通过；发布检查142项测试通过。

@@ -5,6 +5,19 @@ import os from 'node:os';
 import path from 'node:path';
 import { methodIdentity, parseMethodId, parseDescriptor, runtimeSelector } from '../src/core/method-id.js';
 import { parseMapping } from '../src/core/mapping.js';
+
+test('R8同方法后续行号区间保留内联业务帧，累计预算超限保持unknown', () => {
+  const header = '# {"id":"com.android.tools.r8.mapping","version":"2.2"}\nOwned -> a:\n    1:1:int quote(int):10:10 -> a\n';
+  const segment = n => `    ${n}:${n}:int discount(int):20:20 -> a\n    ${n}:${n}:int quote(int):30 -> a\n`;
+  const mapping = parseMapping(header + segment(2) + segment(3));
+  const result = mapping.resolve('a', 'a', '(I)I');
+  assert.equal(result.status, 'mapped'); assert.equal(result.inlinedFrames.length, 2);
+  assert.deepEqual(result.inlinedFrames.map(frame => frame.residualRange), [[2, 2], [3, 3]]);
+  assert.ok(result.inlinedFrames.every(frame => frame.originalName === 'discount'));
+  const huge = parseMapping(header + Array.from({ length: 257 }, (_, i) => segment(i + 2)).join(''));
+  assert.equal(huge.partial, true); assert.equal(huge.resolve('a', 'a', '(I)I').status, 'unknown');
+  assert.ok(huge.warnings.some(row => row.kind === 'inline-frame-budget'));
+});
 import { exactSelector, projectDexReport, serializeDexReport } from '../src/core/dex-query.js';
 import { dexInputSource, snapshotDexInputs } from '../src/core/dex-inputs.js';
 import { indexEvidence } from '../src/core/evidence.js';

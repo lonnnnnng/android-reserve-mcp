@@ -5,9 +5,10 @@ import os from 'node:os';
 import { run, tool, checked } from '../src/core/process.js';
 
 export const packageName = 'dev.androidreserve.fixture';
-export async function fixtureApp(root, { dynamicJni = false, dynamicNative = false, customLoader = false, javaGroup = false, webviewOrigin = null, webviewAssets = null } = {}) {
+export async function fixtureApp(root, { dynamicJni = false, dynamicNative = false, customLoader = false, javaGroup = false, webviewOrigin = null, webviewAssets = null, webviewCausal = false } = {}) {
   if(webviewOrigin&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(webviewOrigin))throw new Error('自有WebView样本只接受本机回环来源');
   const useWebview=!!(webviewOrigin||webviewAssets);
+  if(webviewCausal&&!webviewAssets)throw new Error('WebView因果样本必须使用自有固定资源');
   const encoded=value=>Buffer.from(value).toString('base64');
   // long: 仅白名单自有origin/path由fixture响应；外部请求交给系统网络，不能把拦截正文冒充公网结果。
   const webServer=webviewAssets?`public static class OwnedWebClient extends android.webkit.WebViewClient {
@@ -49,10 +50,18 @@ public class MainActivity extends android.app.Activity {
  ${loaderSource}
  ${dynamicNative?'public static class DelayedTarget { public static native int delayedAdd(int a,int b); }\n // long: 将自有测试库安排在spawn恢复后再加载，确保等待脚本先于目标模块安装。\n private volatile boolean delayedReady=false;\n private void loadOwnedDelayedNative(){try{System.load(new java.io.File(getApplicationInfo().nativeLibraryDir,"libdelayed.so").getAbsolutePath());delayedReady=true;android.util.Log.i("AndroidReserveFixture","DELAYED_NATIVE_LOADED");}catch(Exception error){android.util.Log.e("AndroidReserveFixture","DELAYED_NATIVE_LOAD_FAILED",error);}}':''}
  ${webServer}
- ${useWebview?'public static class OwnedBridge { @android.webkit.JavascriptInterface public int ping(int value){return value+83;} }':''}
+ ${webviewCausal?`private android.webkit.WebView ownedWeb;
+ public class OwnedBridge {
+  @android.webkit.JavascriptInterface public void submit(final int operationId,final int value){
+   if(operationId<=0||value<0||value>1000)throw new IllegalArgumentException("owned input");
+   // long: JavaScript bridge线程提交后，由主线程消息队列异步回复同一ID，不凭跨时钟接近判断因果。
+   handler.postDelayed(new Runnable(){public void run(){complete(operationId,value*3+3);}},120);
+  }
+  public void complete(int operationId,int value){ownedWeb.evaluateJavascript("window.ownedReply("+operationId+","+value+")",null);}
+ }`:useWebview?'public static class OwnedBridge { @android.webkit.JavascriptInterface public int ping(int value){return value+83;} }':''}
  ${dynamicJni ? 'public static class DynamicTarget { public static native int dynamicAdd(int a,int b); }\n public static native int registrationExercise();\n public static int runRegistrationCycle(){return registrationExercise();}\n public static int computeDynamic(int a,int b){return DynamicTarget.dynamicAdd(a,b)+37;}\n private int iteration=0;' : ''}
  private final android.os.Handler handler=new android.os.Handler(android.os.Looper.getMainLooper());
- protected void onCreate(android.os.Bundle state){super.onCreate(state);final android.widget.TextView text=new android.widget.TextView(this);setContentView(text);${customLoader?'prepareOwnedLoader();':''}${useWebview?'android.webkit.WebView.setWebContentsDebuggingEnabled(true);android.webkit.WebView web=new android.webkit.WebView(this);web.getSettings().setJavaScriptEnabled(true);web.addJavascriptInterface(new OwnedBridge(),"ownedBridge");web.setWebViewClient(new ' +(webviewAssets?'OwnedWebClient':'android.webkit.WebViewClient')+'());setContentView(web);web.loadUrl('+(webviewAssets?'"https://owned-fixture.invalid/"':JSON.stringify(webviewOrigin+'/'))+');':''}${dynamicNative?'handler.postDelayed(new Runnable(){public void run(){loadOwnedDelayedNative();}},1600);':''}handler.post(new Runnable(){public void run(){int result=compute(2,7);${customLoader?'result=ownedCompute();':''}${dynamicJni ? 'if(iteration++%4==0)android.util.Log.i("AndroidReserveFixture","REGISTRATION_CYCLE="+runRegistrationCycle());result=computeDynamic(2,7);' : ''}${dynamicNative?'if(delayedReady)result=DelayedTarget.delayedAdd(2,7);':''}try{throwIfNegative(-1);}catch(IllegalArgumentException expected){}text.setText("android-reserve-mcp fixture: "+result);handler.postDelayed(this,500);}});}
+ protected void onCreate(android.os.Bundle state){super.onCreate(state);final android.widget.TextView text=new android.widget.TextView(this);setContentView(text);${customLoader?'prepareOwnedLoader();':''}${useWebview?'android.webkit.WebView.setWebContentsDebuggingEnabled(true);android.webkit.WebView web=new android.webkit.WebView(this);'+(webviewCausal?'ownedWeb=web;':'')+'web.getSettings().setJavaScriptEnabled(true);web.addJavascriptInterface(new OwnedBridge(),"ownedBridge");web.setWebViewClient(new ' +(webviewAssets?'OwnedWebClient':'android.webkit.WebViewClient')+'());setContentView(web);web.loadUrl('+(webviewAssets?'"https://owned-fixture.invalid/"':JSON.stringify(webviewOrigin+'/'))+');':''}${dynamicNative?'handler.postDelayed(new Runnable(){public void run(){loadOwnedDelayedNative();}},1600);':''}handler.post(new Runnable(){public void run(){int result=compute(2,7);${customLoader?'result=ownedCompute();':''}${dynamicJni ? 'if(iteration++%4==0)android.util.Log.i("AndroidReserveFixture","REGISTRATION_CYCLE="+runRegistrationCycle());result=computeDynamic(2,7);' : ''}${dynamicNative?'if(delayedReady)result=DelayedTarget.delayedAdd(2,7);':''}try{throwIfNegative(-1);}catch(IllegalArgumentException expected){}text.setText("android-reserve-mcp fixture: "+result);handler.postDelayed(this,500);}});}
  ${javaGroup ? 'protected void onResume(){super.onResume();handler.postDelayed(new Runnable(){public void run(){startOwnedRequests();handler.postDelayed(this,3000);}},1200);}' : ''}
  protected void onDestroy(){handler.removeCallbacksAndMessages(null);super.onDestroy();}
 }`);

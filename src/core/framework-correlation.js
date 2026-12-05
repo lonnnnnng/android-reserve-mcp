@@ -4,9 +4,10 @@ import { createHash } from 'node:crypto';
 import { aborted } from './deadline.js';
 import { correlateComposeCausal } from './compose-correlation.js';
 import { correlateRnNativeFabricCausal } from './rn-cdp.js';
+import { correlateWebviewCausal } from './webview-correlation.js';
 
 export async function frameworkCorrelation(context, args) {
-  if (!['compose', 'react-native'].includes(args.profile)) throw new Error('correlate必须明确profile=compose或react-native');
+  if (!['compose', 'react-native', 'webview'].includes(args.profile)) throw new Error('correlate必须明确profile=compose/react-native/webview');
   if (Boolean(args.path) === Boolean(args.sourceJobId)) throw new Error('关联输入必须在path与sourceJobId中选择一个');
   let sourceJob;
   if (args.sourceJobId) {
@@ -54,10 +55,11 @@ export async function frameworkCorrelation(context, args) {
       if (events.some(event => event.pid !== observation.pid)) sourceReasons.push('source-process-mismatch');
       source = { file: 'correlation-input.json', jsonPointer: '/structuredContent/normalized_result/messages', jobId: sourceJob.id, scriptId: args.scriptId, sessionId: observation.session_id, deviceId: observation.device_id, pid: observation.pid, messageIndices: selected.map(({ index }) => index) };
     }
-    if (!Array.isArray(events) || events.length > 4000) throw new Error('关联证据events/captured必须为最多4000项数组');
+    if (args.profile !== 'webview' && (!Array.isArray(events) || events.length > 4000)) throw new Error('关联证据events/captured必须为最多4000项数组');
     await fs.writeFile(path.join(dir, 'correlation-input.json'), bytes);
     aborted(signal);
-    const analysis = args.profile === 'compose' ? correlateComposeCausal(events) : correlateRnNativeFabricCausal({ events });
+    const analysis = args.profile === 'webview' ? correlateWebviewCausal(value) : args.profile === 'compose' ? correlateComposeCausal(events) : correlateRnNativeFabricCausal({ events });
+    if(args.profile==='webview') source={file:'correlation-input.json',jsonPointer:''};
     if (sourceReasons.length) { analysis.status = 'partial'; analysis.partial = true; analysis.chain = []; analysis.reasons = [...new Set([...analysis.reasons, ...sourceReasons])]; }
     return { ...analysis, profile: args.profile, input: { sha256: createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length, snapshot: 'correlation-input.json' },
       source,
