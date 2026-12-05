@@ -1,6 +1,6 @@
 # android-reserve-mcp
 
-> Unreleased working-tree changes and verification: [current increment](docs/CURRENT-INCREMENT.md). The published npm version remains 0.5.4.
+> See the [current increment](docs/CURRENT-INCREMENT.md) for 0.6.0 capabilities and validation. GitHub and npm are published separately; use the source tag until the npm package is published.
 
 [中文版](README.md)
 
@@ -10,10 +10,10 @@
 
 The server does not upload APKs to a cloud service. It does not select devices, install applications, silently inject scripts into third-party APKs, or promote static candidates to runtime facts. Long-running work is stored in a bounded workspace with jobs, logs, reports, and evidence graphs.
 
-Current release: `0.5.4`.
+Current release: `0.6.0`.
 
-- GitHub: [v0.5.4](https://github.com/lonnnnnng/android-reserve-mcp/releases/tag/v0.5.4)
-- npm: `android-reserve-mcp@0.5.4`
+- GitHub: [v0.6.0](https://github.com/lonnnnnng/android-reserve-mcp/releases/tag/v0.6.0)
+- npm: `android-reserve-mcp@0.6.0`
 - Node.js: `>=26.12.1`
 - Top-level MCP tools: 20
 
@@ -40,8 +40,8 @@ Current release: `0.5.4`.
 - Associate a same-session CDP `scriptId` with script SHA, AST data, and network requests.
 - Run bounded analysis for Hermes, Flutter, ILSpy, Godot, IL2CPP, Ark, and other fixed engine adapters, preserving version and compatibility warnings.
 - The owned Flutter R8 fixture covers primitive/object MethodChannel replies and multiple EventChannel sink replies.
-- The unreleased owned Compose v1 fixture binds operation IDs, state object identities and coroutine IDs across click → state write → recomposition/derived state, multi-state updates, navigation, and coroutine chains through an MCP matcher.
-- The unreleased owned RN v2 fixture covers `JSI call → C++ marker → JS echo → Fabric event → JS acknowledgment → commit`.
+- The owned Compose v1 fixture binds operation IDs, state object identities and coroutine IDs across click → state write → recomposition/derived state, multi-state updates, navigation, and coroutine chains through an MCP matcher.
+- The owned RN v2 fixture covers `JSI call → C++ marker → JS echo → Fabric event → JS acknowledgment → commit`.
 - The owned KMP business app links `commonMain` code to Android UI, logcat, and JADX evidence.
 
 ### Evidence and job management
@@ -84,7 +84,7 @@ See [Tool Reference](docs/TOOL-REFERENCE.md) for complete schemas, examples, and
 ### Install from npm
 
 ```zsh
-npm install -g android-reserve-mcp@0.5.4
+npm install -g android-reserve-mcp@0.6.0
 node "$(npm root -g)/android-reserve-mcp/src/cli.js" --version
 ```
 
@@ -99,7 +99,7 @@ node "$(npm root -g)/android-reserve-mcp/src/cli.js" \
 ### Run from source
 
 ```zsh
-git clone --branch v0.5.4 https://github.com/lonnnnnng/android-reserve-mcp.git
+git clone --branch v0.6.0 https://github.com/lonnnnnng/android-reserve-mcp.git
 cd android-reserve-mcp
 npm ci --ignore-scripts
 node src/cli.js --version

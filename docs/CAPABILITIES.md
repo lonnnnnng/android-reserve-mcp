@@ -1,8 +1,8 @@
 # 当前能力与适用范围
 
-> 2026-12-05 更正与增量见 [CURRENT-INCREMENT.md](CURRENT-INCREMENT.md)：旧 RN 两段 matcher、旧 Compose 值/顺序 matcher 的历史通过不等于新协议因果闭合。当前源码未发布，旧原始证据保持不变。
+> 2026-12-05 更正与增量见 [CURRENT-INCREMENT.md](CURRENT-INCREMENT.md)：旧 RN 两段 matcher、旧 Compose 值/顺序 matcher 的历史通过不等于新协议因果闭合。本轮增量纳入0.6.0，旧原始证据保持不变。
 
-核对日期2026-11-15。GitHub Release为`v0.5.4`，npm `0.5.4`按本次交付命令发布；本表记录当前发行能力与限制。历史验证见[VALIDATION.md](VALIDATION.md)，调用见[ADVANCED-ANALYSIS.md](ADVANCED-ANALYSIS.md)、[ENGINES.md](ENGINES.md)。
+核对日期2026-12-05。版本0.6.0；GitHub与npm分开发行，本表记录源码能力与限制。历史验证见[VALIDATION.md](VALIDATION.md)，调用见[ADVANCED-ANALYSIS.md](ADVANCED-ANALYSIS.md)、[ENGINES.md](ENGINES.md)。
 
 项目/npm/协议服务名均为android-reserve-mcp；OpenCode连接/主模式为android-reserve，工具前缀android-reserve_。共有20个分组入口：doctor、apk、decode、dex、packages、managed、evidence、webview、search、resources、native、artifact、script、framework、device、frida、rebuild、jobs、artifacts、guidance。入口内多种action不单独计工具；后端全部工具数不代表本服务工具数。
 

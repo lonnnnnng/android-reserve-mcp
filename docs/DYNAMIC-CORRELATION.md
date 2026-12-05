@@ -1,6 +1,6 @@
 # 框架动态关联
 
-2026-11-15。GitHub Release为`v0.5.4`，npm `0.5.4`按本次交付命令发布；本页包含动态关联action及自有fixture扩展。仍为20个分组工具入口。验证设备为POCO F2 Pro、Android16/LineageOS23.2、ARM64；REA6.9.0设备binding/server17.23.2，宿主bundle编译器frida-compile19.1.0、bridge7.0.13。不能把单一样本通过推广到所有框架版本。
+2026-12-05。源码版本`0.6.0`，GitHub与npm分开发行；本页包含动态关联action及自有fixture扩展。仍为20个分组工具入口。验证设备为POCO F2 Pro、Android16/LineageOS23.2、ARM64；REA6.9.0设备binding/server17.23.2，宿主bundle编译器frida-compile19.1.0、bridge7.0.13。不能把单一样本通过推广到所有框架版本。
 
 ## Java/RN请求与回复
 
@@ -58,7 +58,7 @@ RN Hermes debug inspector 实验已在 POCO 上完成：Metro `/json/list` 唯�
 
 自有宽ABI静态/应用结果fixture已验证：`output/maui-wide-static-20261115/device-validation.json`。它在同一MAUI10 ARM64 APK中包含`ReserveAdd(int,int)`、实例`InstanceAdd(int,int)`和`Normalize(string)`，POCO按钮结果为`RESERVE_MAUI_DYNAMIC_V06: 46:50:MAUI`，artifact/store/ILSpy静态链通过。随后使用同构建NoInlining APK，Mono observer 在 POCO 上分别捕获实例`InstanceAdd(2,7)→50`和`Normalize("maui")→"MAUI"`，证据见`output/maui-wide-static-20261115/mono-instance-runtime3/validation.json`与`output/maui-wide-static-20261115/mono-normalize-runtime2/validation.json`。
 
-`frida.trace-mono`为实验固定适配器，**支持ARM64、已加载Mono、非泛型方法，0–4个`int32`/`bool`/`long`/`float`/`string`参数和对应返回值；实例方法必须显式`instance:true`**。未发布工作树还增加显式schema的`int32[]`与`object`实验投影，详见下文。字符串只输出有界UTF-8快照，实例receiver只输出地址，拒绝byref、未声明schema的对象、结构体、CoreCLR、NativeAOT或IL2CPP。
+`frida.trace-mono`为实验固定适配器，**支持ARM64、已加载Mono、非泛型方法，0–4个`int32`/`bool`/`long`/`float`/`string`参数和对应返回值；实例方法必须显式`instance:true`**。0.6.0增加显式schema的`int32[]`与`object`实验投影，详见下文。字符串只输出有界UTF-8快照，实例receiver只输出地址，拒绝byref、未声明schema的对象、结构体、CoreCLR、NativeAOT或IL2CPP。
 
 ```json
 {
@@ -114,7 +114,7 @@ node scripts/compose-owned-build.mjs JETNEWS_SOURCE NEW_DIRECTORY --int-state
 ```
 
 ```zsh
-# 未发布Compose显式协议：配置和源码一起保存，按钮按当前UI文本定位。
+# Compose显式协议：配置和源码一起保存，按钮按当前UI文本定位。
 node scripts/java-group-device-smoke.mjs SERIAL dev.androidreserve.compose examples/fixtures/compose/trace-config.json WORKSPACE
 ```
 
@@ -122,7 +122,7 @@ group smoke默认等一条正常reply；测试配置可用smokeExpectedReplies�
 
 需要root时仅使用此前授权目标，不自动启动/升级server，不改手机VPN/代理。原始开发现场可能被临时目录清理；本轮摘要、产物哈希与关键事件另存[动态验收证据](evidence/framework-dynamic-20261114.json)。Unity、Unreal、HarmonyOS NEXT继续暂缓。
 
-## 2026-12-05 显式协议（未发布）
+## 2026-12-05 显式协议（0.6.0）
 
 通过 `framework` 的 `correlate` action、`profile=compose/react-native` 和输入 `path` 使用；流程和输入预算见 [当前进展](CURRENT-INCREMENT.md)。旧脚本报告缺少新身份字段时保持 partial。
 
@@ -141,3 +141,5 @@ Mono 实验投影通过 `monoTarget.projection` 显式选择：
 ```
 
 其他必填 monoTarget 字段仍按上方完整示例填写。数组只接受一维 Int32、长度最多64；对象必须同程序集精确类型，最多8个显式实例Int32字段，不接受子类、静态字段或递归路径。运行时用 Mono API 获取类型/字段并在同步快照期间创建 pinned GC handle，finally释放，不猜对象布局。读取失败发出 managed-projection-error/partial，不改变业务参数/返回值；不保留跨调用对象身份。非泛型、ARM64、已加载Mono及allowRuntimeCompile边界保持。
+
+Agent完成Compose采集后，可直接用 `framework.correlate(profile="compose",sourceJobId=<已完成status任务>,scriptId=<当前脚本>)`，然后查询jobs并读result.json。path与任务输入二选一；一个状态快照覆盖一轮采集，不拼接重复轮询。最后仍须frida.unload与frida.close。

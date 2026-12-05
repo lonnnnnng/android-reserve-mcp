@@ -28,6 +28,8 @@ export function correlateComposeCausal(events, { requireNavigation = true, requi
   for (const row of events) {
     if (!row || row.traceId !== scope.traceId || row.pid !== scope.pid) { fail('mixed-trace-or-process'); continue; }
     if (!Number.isSafeInteger(row.sequence) || row.sequence <= sequence) fail('duplicate-or-out-of-order-event');
+    // long: helper从1连续编号；缺号可能隐藏另一操作或失败事件，不能仅凭剩余边完整就通过。
+    if (row.sequence !== sequence + 1) fail('event-sequence-gap');
     sequence = row.sequence;
     if (row.partial || row.observationFailed || /budget|identity-history-lost|setup-error/.test(row.event || '')) fail('capture-incomplete');
     if (!['java-enter', 'java-exit'].includes(row.event)) continue;

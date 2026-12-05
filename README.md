@@ -1,6 +1,6 @@
 # android-reserve-mcp
 
-> 未发布的工作树增量与验收见[当前进展](docs/CURRENT-INCREMENT.md)，npm 已发布版本仍为 0.5.4。
+> 0.6.0 的能力与验收见[当前进展](docs/CURRENT-INCREMENT.md)。GitHub Release 与 npm 分开发布；npm 发布前可从对应 tag 运行源码。
 
 [English](README.en.md)
 
@@ -10,10 +10,10 @@
 
 服务不把 APK 上传到云端，也不会自动选择设备、自动安装应用、静默注入第三方脚本或把静态候选说成运行事实。长任务使用有界 workspace 保存任务、日志、报告和证据图。
 
-当前发布版是 `0.5.4`：
+当前发布版是 `0.6.0`：
 
-- GitHub：[v0.5.4](https://github.com/lonnnnnng/android-reserve-mcp/releases/tag/v0.5.4)
-- npm：`android-reserve-mcp@0.5.4`
+- GitHub：[v0.6.0](https://github.com/lonnnnnng/android-reserve-mcp/releases/tag/v0.6.0)
+- npm：`android-reserve-mcp@0.6.0`
 - Node.js：`>=26.12.1`
 - MCP 顶层工具：20 个
 
@@ -40,8 +40,8 @@
 - 将同一 CDP `scriptId` 关联到脚本 SHA、AST 和网络请求。
 - 对 Hermes、Flutter、ILSpy、Godot、IL2CPP、Ark 等固定引擎执行有界分析，并保留版本/兼容警告。
 - 自有 Flutter R8 fixture 已验证 primitive/object MethodChannel 和 EventChannel sink 多回复。
-- 未发布 Compose v1 fixture 用操作 ID、状态对象身份和 coroutine ID 验证点击→状态写入→重组/派生、多状态、导航和 coroutine MCP 多链。
-- 未发布 RN v2 fixture 在同一次操作中验证 `JSI call → C++ marker → JS echo → Fabric event → JS acknowledgment → commit`。
+- 自有 Compose v1 fixture 用操作 ID、状态对象身份和 coroutine ID 验证点击→状态写入→重组/派生、多状态、导航和 coroutine MCP 多链。
+- 自有 RN v2 fixture 在同一次操作中验证 `JSI call → C++ marker → JS echo → Fabric event → JS acknowledgment → commit`。
 - 自有 KMP business App 已完成 `commonMain` 到 Android UI/logcat/JADX 的回链。
 
 ### 证据和任务管理
@@ -84,7 +84,7 @@
 ### npm 安装
 
 ```zsh
-npm install -g android-reserve-mcp@0.5.4
+npm install -g android-reserve-mcp@0.6.0
 node "$(npm root -g)/android-reserve-mcp/src/cli.js" --version
 ```
 
@@ -99,7 +99,7 @@ node "$(npm root -g)/android-reserve-mcp/src/cli.js" \
 ### 从源码运行
 
 ```zsh
-git clone --branch v0.5.4 https://github.com/lonnnnnng/android-reserve-mcp.git
+git clone --branch v0.6.0 https://github.com/lonnnnnng/android-reserve-mcp.git
 cd android-reserve-mcp
 npm ci --ignore-scripts
 node src/cli.js --version
@@ -167,7 +167,7 @@ npm run smoke:release:full
 - Flutter typed bridge、EventChannel 和 Compose 多链只在已验证的 POCO F2 Pro / Android 16 / ARM64 / Frida tuple 与自有 fixture 上成立。
 - RN 第三方 APK 只支持开放 inspector 的只读探测；未开放时返回 `unsupported`，不做静默 JS/Frida 注入。
 - Compose matcher 依赖显式 hooks 和自有业务 marker，不能泛化任意 Compose 应用。
-- Mono 只覆盖已加载 Mono、ARM64、非泛型窄 ABI；未发布增量仅支持显式有界 int[]/Int32字段对象投影；CoreCLR、NativeAOT、byref、递归对象和复杂结构不支持。
+- Mono 只覆盖已加载 Mono、ARM64、非泛型窄 ABI；显式投影仅支持显式有界 int[]/Int32字段对象投影；CoreCLR、NativeAOT、byref、递归对象和复杂结构不支持。
 - Hermes HBC99 需要显式实验开关；任意版本的 Hermes、完整 JS 源码恢复和 `.then()` 因果不保证。
 - WebView 必须已开放调试；公网网络稳定性、TWA、Service Worker 全量语义和跨会话 JS→Java 因果不保证。
 - Unity、Unreal、HarmonyOS NEXT 当前暂缓；Godot C# 和多版本矩阵仍未完成。

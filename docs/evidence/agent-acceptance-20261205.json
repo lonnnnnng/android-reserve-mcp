@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "version": "0.6.0",
+  "device": {
+    "serial": "31936bb6",
+    "model": "POCO F2 Pro",
+    "framework": "owned Compose causal v1"
+  },
+  "clients": [
+    {
+      "client": "opencode",
+      "version": "1.19.6",
+      "model": "configured glm-5.3",
+      "mcpTransport": "stdio",
+      "piExposure": null,
+      "passed": true,
+      "events": 76,
+      "operations": 3,
+      "chainEdges": 7,
+      "statusJobId": "f91caf78-edf8-42a6-a02e-62b1dfbb17c8",
+      "correlationJobId": "8abb7638-b7d4-4960-95cb-e6004055fba1",
+      "correlationResultRead": true,
+      "explicitUnloadAndClose": true,
+      "ownerShutdownVerified": true,
+      "earlyPartialObserved": true,
+      "artifacts": [
+        {
+          "path": "output/agent-acceptance-20261205/opencode/capture.json",
+          "sha256": "af895e598a9e938cf684c2cd1268d734e571eae9bc84a50aae1fc7ea76c0aadd",
+          "bytes": 122262
+        },
+        {
+          "path": "output/agent-acceptance-20261205/opencode/correlation.json",
+          "sha256": "70dddf0e2b0688faf593143c368a4ea9ca2f3937cc480b0817a097197b3defd0",
+          "bytes": 4853
+        },
+        {
+          "path": "output/agent-acceptance-20261205/opencode/validation.json",
+          "sha256": "35ba7c54f48bfdab6a23ad4dee42ffa6b3d6540ebd7f338760863c4668203520",
+          "bytes": 5010
+        }
+      ]
+    },
+    {
+      "client": "pi",
+      "version": "1.8.0",
+      "model": "configured glm-5.3",
+      "mcpTransport": "stdio",
+      "piExposure": "builtin:mcp direct",
+      "passed": true,
+      "events": 76,
+      "operations": 3,
+      "chainEdges": 7,
+      "statusJobId": "c1f14c84-b7d7-4e2c-90d9-a6fb56ad61aa",
+      "correlationJobId": "86d3f12d-369a-4ac8-a4a6-8b3edfe7e321",
+      "correlationResultRead": true,
+      "explicitUnloadAndClose": true,
+      "ownerShutdownVerified": true,
+      "earlyPartialObserved": false,
+      "artifacts": [
+        {
+          "path": "output/agent-acceptance-20261205/pi/capture.json",
+          "sha256": "c8e6428bb425616071534dda6b934e2c5444af964acacd463c33980c9ec319a9",
+          "bytes": 122262
+        },
+        {
+          "path": "output/agent-acceptance-20261205/pi/correlation.json",
+          "sha256": "2292e4a78237929403eda4adbeab6074df65cc535f5f72121509f469227cab91",
+          "bytes": 4853
+        },
+        {
+          "path": "output/agent-acceptance-20261205/pi/validation.json",
+          "sha256": "0df6c0e169289976f479a15ad67d7d8da5e6c310a507e5fe71b146ea6a8957b9",
+          "bytes": 3830
+        }
+      ]
+    }
+  ],
+  "checks": {
+    "unitTests": 142,
+    "syntax": "passed",
+    "fullInstall": "passed",
+    "toolCount": 20
+  },
+  "failuresRetained": [
+    {
+      "stage": "OpenCode initial run",
+      "reason": "GLM reasoning exhausted 32000 tokens after full process list; no Frida capture"
+    },
+    {
+      "stage": "OpenCode retry",
+      "reason": "upstream delta.content array rejected by client string schema"
+    },
+    {
+      "stage": "configured fallback",
+      "reason": "gpt-6.1-sol unknown provider; models endpoint HTTP403"
+    },
+    {
+      "stage": "initial Pi driver",
+      "reason": "uiautomator /proc/self/fd/1 returned no XML; replaced by explicit temporary file; shutdown confirmed"
+    }
+  ],
+  "limitations": [
+    "Owned explicit fixture only; model results require checking against artifacts",
+    "Pi native builtin:mcp direct tested, custom pi-mcp-adapter not tested",
+    "Final model prose included inaccurate relation subtotals; artifacts confirm four write-to-commit plus three coroutine edges",
+    "Personal configurations unchanged; npm publication remains manual"
+  ],
+  "fullInstallArtifact": {
+    "path": "output/agent-acceptance-20261205/full-install-validation.json",
+    "sha256": "0e3eda617bf6eb47114a863a246f72e292d15467bffc91539bcccc9a327d0177"
+  }
+}

@@ -1,6 +1,8 @@
 # 变更记录
 
-## 未发布 — 2026-12-05
+## 0.6.0 — 2026-12-05
+
+- Compose关联支持sourceJobId+scriptId，直接读取已完成的Frida status快照；保留来源与原始顺序，逐条截断/序号缺口/脚本错误/跨进程降级partial。OpenCode1.19.6和Pi1.8.0真实模型完整流程通过；发布检查142项测试通过。
 
 - WebView补CDP/宿主分离计时、远端与连接复用、响应头/终态双截止和正文身份变更拒绝；最终公网3/3、同IP对照8/8通过，历史间歇超时不被覆盖。
 - 显式固定宿主Frida17.26.3，阻止全新安装从范围依赖漂移至17.31.0；完整双binding安装/深度诊断通过。最终自动测试141/141，收尾见docs/ITERATION-CLOSEOUT-20261205.md。
@@ -13,7 +15,7 @@
 - 修复Compose生成器并保存源码/配置；保存RN固定commit依赖差异，更新OpenCode配置与doctor参数说明。
 - 真实R8 9.1.29多DEX压力样本、WebView固定网络分类回归通过；KMP跨线程业务请求与计算/UI回执同对象关联。
 - 实验Mono显式有界int[]/Int32字段对象投影，各12次主动GC调用通过；超预算拒绝投影负例通过。泛型/byref/递归对象/CoreCLR/NativeAOT不支持。
-- 完整验收与边界见docs/CURRENT-INCREMENT.md及docs/evidence/acceptance-20261205.json。公开版本仍为0.5.4，本次未发布。
+- 完整验收与边界见docs/CURRENT-INCREMENT.md及docs/evidence/acceptance-20261205.json；历史快照保留验收当时状态。npm由用户手动发布。
 
 ## 0.5.4 — 2026-11-15（GitHub Release；npm 由用户手动发布）
 

@@ -2,19 +2,19 @@
 
 `android-reserve-mcp` 是一个本地 MCP stdio 服务。Agent 启动一个 Node.js 子进程，通过标准输入输出调用它；当前项目没有把 MCP 协议暴露成公网 HTTP 服务。需要远程使用时，应在运行 Agent 的机器上部署本项目，或另外部署受控的 MCP 网关。
 
-当前发布版：`0.5.4`。要求 Node.js `>=26.12.1`。
+目标版本：`0.6.0`。GitHub 与 npm 分开发布；npm 尚未发布时先使用对应 tag 源码。要求 Node.js `>=26.12.1`。
 
 ## 通用准备
 
 ```zsh
-npm install -g android-reserve-mcp@0.5.4
+npm install -g android-reserve-mcp@0.6.0
 node "$(npm root -g)/android-reserve-mcp/src/cli.js" --version
 ```
 
-需要当前 `0.5.4` 源码时，使用 GitHub tag：
+需要当前 `0.6.0` 源码时，使用 GitHub tag：
 
 ```zsh
-git clone --branch v0.5.4 https://github.com/lonnnnnng/android-reserve-mcp.git
+git clone --branch v0.6.0 https://github.com/lonnnnnng/android-reserve-mcp.git
 cd android-reserve-mcp
 npm ci --ignore-scripts
 ```
@@ -209,3 +209,7 @@ Pi 的项目级 MCP 只有在项目被信任后才会连接；未信任时 `pi m
 - [Claude Code MCP](https://code.claude.com/docs/en/mcp)
 - [Codex MCP](https://developers.openai.com/codex/mcp)
 - [Pi CLI](https://github.com/badlogic/pi-mono)
+
+## 0.6.0真实Agent验收
+
+完整流程、隔离配置和明确的模型失败边界见[真实Agent验收](AGENT-ACCEPTANCE.md)。Compose现在可从已完成的Frida status任务直接关联，无需Agent将事件复制到新文件。配置连接检查与真实模型调用分别记录。
