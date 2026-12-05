@@ -1,12 +1,17 @@
 # 变更记录
 
-## 未发布 — 0.6.1-dev.0
+## 0.6.1 — 2026-12-05
+
+- WebView用sourceJobs按角色直接读取采集任务；RN固定PID/tag的logcat任务通过operationId关联，KMP状态任务输出独立的订单与continuation对象关系。
+- 第二套库存样本验证重叠操作、不同参数及逆序批准/拒绝回执；保持20个顶层工具。
+- 关联输入入队时固定路径与文件身份，多源累计4MiB、正文SHA复核、角色/ID/截断/错误降级均有回归。
+- 正式OpenCode/Pi升级到npm0.6.0；Pi现有pi-mcp-adapter 7.0.1的codemode实际调用通过，默认启用codemode并保留原适配器。
 
 - 修复R8同一残留方法后续行号区间的内联帧丢失，累计预算超限降级unknown。
 - 新增可重复构建的KMP订单Release样本，验证同构建mapping、业务内联、协程恢复引用、同订单回执和两次同continuation恢复。
 - Native/JNI在POCO重新通过spawn/attach、延迟模块、注册/撤销、原异常和隐藏RVA同调用关联；旧Gadget失败原件保持。
 - 增加自有WebView显式异步桥接协议及framework.correlate(profile=webview)，两次真实点击连接JS调用点、Java异步回复、DOM与ack；错误/缺失/截断保持partial。
-- 145项测试通过，真机与限制见docs/FOLLOWUP-20261205.md；不属于v0.6.0 tag，未发布npm。
+- 保留前期145项测试与真机证据，见docs/FOLLOWUP-20261205.md；新增验收见docs/RELEASE-061-20261205.md，npm由用户手动发布。
 
 ## 0.6.0 — 2026-12-05
 

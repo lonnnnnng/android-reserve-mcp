@@ -50,7 +50,17 @@ public class MainActivity extends android.app.Activity {
  ${loaderSource}
  ${dynamicNative?'public static class DelayedTarget { public static native int delayedAdd(int a,int b); }\n // long: 将自有测试库安排在spawn恢复后再加载，确保等待脚本先于目标模块安装。\n private volatile boolean delayedReady=false;\n private void loadOwnedDelayedNative(){try{System.load(new java.io.File(getApplicationInfo().nativeLibraryDir,"libdelayed.so").getAbsolutePath());delayedReady=true;android.util.Log.i("AndroidReserveFixture","DELAYED_NATIVE_LOADED");}catch(Exception error){android.util.Log.e("AndroidReserveFixture","DELAYED_NATIVE_LOAD_FAILED",error);}}':''}
  ${webServer}
- ${webviewCausal?`private android.webkit.WebView ownedWeb;
+ ${webviewCausal==='inventory'?`private android.webkit.WebView ownedWeb;
+ public class OwnedBridge {
+  private final java.util.ArrayList<int[]> requests=new java.util.ArrayList<>();
+  @android.webkit.JavascriptInterface public synchronized void submitReservation(int id,int sku,int quantity){
+   if(id<=0||requests.size()>=2||quantity<=0||(sku!=41&&sku!=52))throw new IllegalArgumentException("owned reservation");
+   requests.add(new int[]{id,sku,quantity});
+   // long: 第二笔触发逆序结算，成功和库存不足都有明确回执，不丢弃业务拒绝分支。
+   if(requests.size()==2){for(int index=1;index>=0;index--){final int[] request=requests.get(index);handler.postDelayed(new Runnable(){public void run(){int stock=request[1]==41?7:2;int accepted=request[2]<=stock?1:0;settleReservation(request[0],request[1],accepted,accepted==1?stock-request[2]:stock);}},index==1?120:300);}}
+  }
+  public void settleReservation(int id,int sku,int decision,int remaining){ownedWeb.evaluateJavascript("window.inventoryReply("+id+","+sku+","+decision+","+remaining+")",null);}
+ }`:webviewCausal?`private android.webkit.WebView ownedWeb;
  public class OwnedBridge {
   @android.webkit.JavascriptInterface public void submit(final int operationId,final int value){
    if(operationId<=0||value<0||value>1000)throw new IllegalArgumentException("owned input");

@@ -241,15 +241,21 @@ export async function native(context, args) {
 
 export async function device(context, args) {
   let parameters;
+  if(args.captureProfile && (args.action!=='logcat'||args.captureProfile!=='rn-owned-v2'||!Number.isSafeInteger(args.pid)||args.pid<1||!/^com\.facebook\.react\.uiapp$/.test(args.packageName||'')))throw new Error('RN采集需要明确自有RNTester packageName与pid，仅支持logcat');
   if (args.action === 'list') parameters = ['devices', '-l'];
   else {
     const serial = required(args.serial, 'serial');
     if (!/^[A-Za-z0-9._:]+(?:-[A-Za-z0-9._:]+)*$/.test(serial) || serial.startsWith('-')) throw new Error('无效设备序列号');
     const actions = { inspect: ['shell', 'getprop'], packages: ['shell', 'pm', 'list', 'packages'], processes: ['shell', 'ps', '-A'], logcat: ['logcat', '-d', '-t', String(args.limit || 100)] };
     parameters = ['-s', serial, ...actions[args.action]];
+    if(args.captureProfile)parameters.push('--pid='+args.pid,'-v','threadtime','-s','RNReserveCausal:I','RNReserveFabric:I','ReactNativeJS:I');
   }
   const executable = await tool('adb');
-  return context.jobs.start(`ADB ${args.action}`, async signal => ({ serial: args.serial, ...checked(await run(executable, parameters, { signal, timeoutMs: 20000, maxBytes: 512000 }), 'ADB 只读观测') }));
+  return context.jobs.start(`ADB ${args.action}`, async signal => {
+    const verify=async()=>{if(args.captureProfile){const pid=checked(await run(executable,['-s',args.serial,'shell','pidof',args.packageName],{signal,timeoutMs:5000,maxBytes:1024}),'RN进程核对');if(pid.stdout.trim()!==String(args.pid))throw new Error('RN packageName/pid不匹配');}};
+    await verify();const result=checked(await run(executable,parameters,{signal,timeoutMs:20000,maxBytes:512000}),'ADB 只读观测');await verify();
+    return {serial:args.serial,...result,...(args.captureProfile?{capture:{profile:args.captureProfile,pid:args.pid,packageName:args.packageName,format:'threadtime'}}:{})};
+  });
 }
 
 function structured(result) {

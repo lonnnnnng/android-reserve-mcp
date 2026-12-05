@@ -1,8 +1,8 @@
 # android-reserve-mcp
 
-> 0.6.0 的能力与验收见[当前进展](docs/CURRENT-INCREMENT.md)。GitHub Release 与 npm 分开发布；npm 发布前可从对应 tag 运行源码。
+> 0.6.1 的能力与验收见[当前进展](docs/CURRENT-INCREMENT.md)。GitHub Release 与 npm 分开发布；npm 发布前可从对应 tag 运行源码。
 
-> main当前包含未发布的`0.6.1-dev.0`，KMP Release、Native/JNI复验和WebView业务链见[后续进展](docs/FOLLOWUP-20261205.md)。
+> 0.6.1新增任务产物直连与第二套库存样本，见[本轮交付](docs/RELEASE-061-20261205.md)。npm发布前正式客户端保持0.6.0。
 
 [English](README.en.md)
 
@@ -12,10 +12,10 @@
 
 服务不把 APK 上传到云端，也不会自动选择设备、自动安装应用、静默注入第三方脚本或把静态候选说成运行事实。长任务使用有界 workspace 保存任务、日志、报告和证据图。
 
-当前发布版是 `0.6.0`：
+当前发布版是 `0.6.1`：
 
-- GitHub：[v0.6.0](https://github.com/lonnnnnng/android-reserve-mcp/releases/tag/v0.6.0)
-- npm：`android-reserve-mcp@0.6.0`
+- GitHub：[v0.6.1](https://github.com/lonnnnnng/android-reserve-mcp/releases/tag/v0.6.1)
+- npm：`android-reserve-mcp@0.6.1`
 - Node.js：`>=26.12.1`
 - MCP 顶层工具：20 个
 
@@ -86,7 +86,7 @@
 ### npm 安装
 
 ```zsh
-npm install -g android-reserve-mcp@0.6.0
+npm install -g android-reserve-mcp@0.6.1
 node "$(npm root -g)/android-reserve-mcp/src/cli.js" --version
 ```
 
@@ -101,7 +101,7 @@ node "$(npm root -g)/android-reserve-mcp/src/cli.js" \
 ### 从源码运行
 
 ```zsh
-git clone --branch v0.6.0 https://github.com/lonnnnnng/android-reserve-mcp.git
+git clone --branch v0.6.1 https://github.com/lonnnnnng/android-reserve-mcp.git
 cd android-reserve-mcp
 npm ci --ignore-scripts
 node src/cli.js --version

@@ -32,7 +32,7 @@ test('Compose直接消费状态任务且不会把截断、跨进程或错误脚�
       assert.deepEqual(JSON.parse(await fs.readFile(path.join(job.dir, 'correlation-input.json'))), value);
       if (variant !== 'complete') assert.deepEqual(result.chain, []);
       await assert.rejects(framework(c, { action: 'correlate', profile: 'compose', sourceJobId: source.id, path: 'also.json', scriptId }), /选择一个/);
-      await assert.rejects(framework(c, { action: 'correlate', profile: 'react-native', sourceJobId: source.id, scriptId }), /仅支持compose/);
+      await assert.rejects(framework(c, { action: 'correlate', profile: 'react-native', sourceJobId: source.id, scriptId }), /operationId/);
     }
     const wrong = await waitForJob(c.jobs, await c.jobs.start('APK inspect', async () => status()));
     await assert.rejects(framework(c, { action: 'correlate', profile: 'compose', sourceJobId: wrong.id, scriptId }), /Frida status/);

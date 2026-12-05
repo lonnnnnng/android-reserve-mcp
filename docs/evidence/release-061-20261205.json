@@ -1,0 +1,160 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "releaseVersion": "0.6.1",
+  "device": {
+    "serial": "31936bb6",
+    "model": "POCO F2 Pro"
+  },
+  "clientUpgrade": {
+    "version": "0.6.0",
+    "opencode": "1.19.6 connected",
+    "pi": "1.8.0",
+    "adapter": "pi-mcp-adapter 7.0.1",
+    "mode": "codemode",
+    "actualModelTools": [
+      "codemode",
+      "mcp__android_reserve__apk",
+      "mcp__android_reserve__artifacts",
+      "mcp__android_reserve__doctor",
+      "mcp__android_reserve__framework",
+      "mcp__android_reserve__jobs"
+    ],
+    "recoverableCallErrors": 1,
+    "errorExplanation": "模型曾传id而非jobId，自行修正后读到APK真实报告；模型总结中的未失败不是准确工具统计",
+    "configBackedUp": true,
+    "otherProvidersPreserved": true,
+    "codemodeEnabledByDefault": true
+  },
+  "replays": [
+    {
+      "profile": "webview",
+      "contract": "webview-owned-v1",
+      "status": "passed",
+      "edges": 8,
+      "jobId": "15bfbea9-c4ef-460e-9d01-4295c67defce",
+      "sourceArgs": {
+        "action": "correlate",
+        "profile": "webview",
+        "contract": "webview-owned-v1",
+        "scriptId": "2558a0b8-800d-454c-a7dd-7fb0e22329a8",
+        "sourceJobs": {
+          "open": "9372a4e8-c4bf-4156-9772-3a0575225d61",
+          "source": "ed8487c5-a42d-4326-a545-972ba9e92bf1",
+          "network": "8a4c5acb-5644-4631-aa20-4e38759f396a",
+          "frida": "9d840974-9c79-4d59-800f-1a305e7193bf",
+          "dom": [
+            "edb30f45-836f-4f93-9521-02ede3b1e698",
+            "c5dbb7a5-d7dc-449f-b1be-5cb99a84e022"
+          ]
+        }
+      }
+    },
+    {
+      "profile": "webview",
+      "contract": "webview-owned-inventory-v1",
+      "status": "passed",
+      "edges": 8,
+      "jobId": "41f9abc0-de84-4e71-a4fc-c3810292139f",
+      "sourceArgs": {
+        "action": "correlate",
+        "profile": "webview",
+        "contract": "webview-owned-inventory-v1",
+        "scriptId": "01f8e9d5-ccfd-41ab-969c-45b33577f5f8",
+        "sourceJobs": {
+          "open": "8d32ef7d-b671-4228-a928-52c1dabedb60",
+          "source": "e37638ae-cea0-44a2-9a41-22b845a5b9f9",
+          "network": "20445362-3609-4038-be93-db0a065a1b75",
+          "frida": "64670dea-580b-4a86-ac96-4e021500fe1c",
+          "dom": [
+            "9c4a3acc-477f-4a21-9d34-5bbbe9130a0f"
+          ]
+        }
+      }
+    },
+    {
+      "profile": "react-native",
+      "contract": "rn-owned-v2",
+      "status": "passed",
+      "edges": 5,
+      "jobId": "a4b764d2-1f8f-45d2-9960-eec016e038fe",
+      "sourceArgs": {
+        "action": "correlate",
+        "profile": "react-native",
+        "sourceJobId": "e0826492-b7a1-4823-840d-08537a846118",
+        "operationId": "rn-operation-52034080"
+      }
+    },
+    {
+      "profile": "kmp",
+      "contract": "kmp-owned-release-v1",
+      "status": "passed",
+      "edges": 2,
+      "jobId": "14d2ca24-7c1d-4f85-a022-a7249a688a86",
+      "sourceArgs": {
+        "action": "correlate",
+        "profile": "kmp",
+        "sourceJobId": "0efa9d51-b249-42c0-940c-6821a66d04e9",
+        "scriptId": "86c33970-5e5c-42a6-ba73-f4d499880017"
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "output/correlation-delivery-20261205/replay.json",
+      "sha256": "9a52f3e27384e3427bc977d976e5e63136a517fb33c6e368277da73cecc32ff2",
+      "bytes": 17023
+    },
+    {
+      "path": "output/webview-job-input-v1-20261205/validation.json",
+      "sha256": "a5654bf2b99642ef7fbce75d2dbcc1f4fab1a12b67ff10caf0baf7ae025fa344",
+      "bytes": 11800
+    },
+    {
+      "path": "output/webview-job-inventory-20261205/validation.json",
+      "sha256": "9ea92e5f0aafd2c2d6df87f2e2721ccb80ed40c01090ff73ed47463228f269e8",
+      "bytes": 10523
+    },
+    {
+      "path": "output/rn-job-input-20261205/evidence.json",
+      "sha256": "3f116668b0ff031303fa51983253a799ced8aec90786637e0aae6a38f59f59d4",
+      "bytes": 8064
+    },
+    {
+      "path": "output/correlation-delivery-20261205/full-install-validation.json",
+      "sha256": "c7eecbff1337114714b1cd41939837b0ce7fdde385febdabd858ae2381e45c6e",
+      "bytes": 2948
+    },
+    {
+      "path": "output/correlation-delivery-20261205/pi-codemode-sdk.json",
+      "sha256": "316d4a7e447c53562801a733117fda235a6ec94982b8f4e8c88832e06be94cfb",
+      "bytes": 5072
+    }
+  ],
+  "limitations": [
+    "有限自有协议，不是任意框架语义恢复",
+    "KMP重放此前真机原件，本轮未重新采集KMP",
+    "WebView/CDP核对进程代次，跨Frida侧仅核设备/PID及显式操作ID，不宣称跨采集系统的进程代次认证",
+    "RN logcat采集核前后PID，历史缓冲归属还依赖显式操作ID及同次smoke现场",
+    "npm0.6.1待用户手动发布，正式客户端暂为0.6.0"
+  ],
+  "checks": {
+    "tests": 150,
+    "failed": 0,
+    "syntax": "passed",
+    "fullInstall": "passed",
+    "toolCount": 20
+  },
+  "additionalClientChecks": {
+    "opencodePublishedDoctor": "0.6.0 returned; next model response failed delta.content array validation",
+    "piNewSourcesModel": "upstream524/503 before tool execution; incomplete",
+    "piNewSourcesDeterministic": "actual Pi codemode runtime and pi-mcp-adapter executed framework/jobs/artifacts; passed",
+    "deterministicModelUsed": false
+  },
+  "cleanup": {
+    "testAppsStopped": true,
+    "testServerStopped": true,
+    "metroStopped": true,
+    "adbForwardReverseEmpty": true
+  }
+}

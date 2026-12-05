@@ -1,5 +1,6 @@
 # 实施进展
 
+> 0.6.1任务产物直连、客户端升级与库存逆序样本的最新结果见[RELEASE-061-20261205.md](RELEASE-061-20261205.md)。下方旧版本快照保留原始状态。
 > 最新：0.6.0已发布，后续0.6.1-dev.0的KMP Release、Native/JNI复验和WebView业务链见[FOLLOWUP-20261205.md](FOLLOWUP-20261205.md)。下文历史阻塞以此更新为准。
 > 2026-12-05 更正与增量见 [CURRENT-INCREMENT.md](CURRENT-INCREMENT.md)：旧 RN 两段 matcher、旧 Compose 值/顺序 matcher 的历史通过不等于新协议因果闭合。本轮增量纳入0.6.0，旧原始证据保持不变。
 

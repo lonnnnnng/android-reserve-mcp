@@ -71,3 +71,26 @@ export function correlateRnNativeFabricCausal(input = {}) {
     scope: { captureId: first.captureId, pid: first.pid }, operationId, chain: reasons.length ? [] : chain,
     limitation: '仅校验自有fixture单次操作的JSI回显、Fabric原生属性事件、JS回执与提交证据；不推断第三方因果或任意Fabric内部图' };
 }
+
+export function parseRnLogcatCapture(value,{operationId,captureId}) {
+  const reasons=[],events=[],fail=reason=>{if(!reasons.includes(reason))reasons.push(reason);};
+  if(!/^rn-operation-[1-9][0-9]{0,9}$/.test(operationId||''))throw new Error('RN必须指定合法operationId');
+  const capture=value?.capture;
+  if(capture?.profile!=='rn-owned-v2'||capture.packageName!=='com.facebook.react.uiapp'||capture.format!=='threadtime'||!Number.isSafeInteger(capture.pid)||capture.pid<1||typeof value?.stdout!=='string')throw new Error('来源不是固定格式的RN logcat采集');
+  if(value.code!==0||value.truncated!==false||value.timedOut||value.canceled||value.exitSignal)fail('logcat-capture-incomplete');
+  // long: PID和tag从原始threadtime行核对，不将调用方给的PID覆盖到来源不明的文本上。
+  for(const [index,line]of value.stdout.split('\n').entries()) {
+    if(![...line.matchAll(/\brn-operation-\d+\b/g)].some(match=>match[0]===operationId))continue;
+    const row=/^\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d+\s+(\d+)\s+(\d+)\s+[VDIWEF]\s+([^:]+):\s*(.*)$/.exec(line);
+    if(!row){fail('logcat-line-format');continue;}
+    const [,pid,,rawTag,message]=row,tag=rawTag.trim();
+    const js=/^RN_CHAIN_STAGE (jsi-call|native-echo|fabric-ack|render-commit) (rn-operation-\d+)(?: sequence=(\d+))?$/.exec(message);
+    const native=/^native-marker=(RN_NATIVE_MARKER:(rn-operation-\d+))$/.exec(message),fabric=/^fabric-operation=(rn-operation-\d+) view=(\d+)$/.exec(message);
+    const selectedId=js?.[2]||native?.[2]||fabric?.[1];
+    if(selectedId!==operationId){fail('logcat-unrecognized-operation-line');continue;}
+    if(Number(pid)!==capture.pid||tag!==(js?'ReactNativeJS':native?'RNReserveCausal':'RNReserveFabric'))fail('logcat-pid-or-tag');
+    const common={captureId,pid:Number(pid),operationId,sequence:index+1};
+    events.push(js?{...common,stage:js[1],...(js[3]?{commitSequence:Number(js[3])}:{})}:native?{...common,stage:'native-marker',marker:native[1]}:{...common,stage:'fabric-event',viewId:Number(fabric[2])});
+  }
+  return {events,reasons};
+}

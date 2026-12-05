@@ -5,6 +5,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { run, tool, checked } from '../src/core/process.js';
 import { correlateRnNativeFabricCausal, selectRnInspectorPage } from '../src/core/rn-cdp.js';
+import { createContext,device,framework } from '../src/actions.js';
+import { completeJob } from './smoke-utils.mjs';
 
 const [serial, apkArg, workspaceArg, metroBase = 'http://127.0.0.1:8081'] = process.argv.slice(2);
 if (!serial || !apkArg || !workspaceArg) {
@@ -164,6 +166,13 @@ try {
   await fs.writeFile(path.join(workspace,'logcat.txt'),logs);
   await fs.writeFile(path.join(workspace,'ui-after.xml'),xml);
   assert.equal(evidence.causal.status,'passed',JSON.stringify(evidence.causal));
+  // long: 用正式只读logcat任务再次取得同一操作，验证Agent无需手工解析或复制事件。
+  const context=await createContext({workspace:path.join(workspace,'mcp-work'),allowedRoots:[workspace],disabled:true}),jobs=[];
+  try {
+    const capture=await completeJob(context,device(context,{action:'logcat',serial,pid,packageName,captureProfile:'rn-owned-v2',limit:500}),jobs);
+    const linked=await completeJob(context,framework(context,{action:'correlate',profile:'react-native',sourceJobId:capture.job.id,operationId:committed.operationId}),jobs);
+    assert.equal(linked.value.status,'passed',JSON.stringify(linked.value.reasons));evidence.mcpCorrelation={sourceJobId:capture.job.id,jobId:linked.job.id,result:linked.value,jobs};
+  }finally{evidence.mcpCleanup=await context.close();assert.equal(evidence.mcpCleanup.closed,true);}
   evidence.cxx={passed:true};evidence.fabric={passed:true};evidence.passed=true;
   console.log(JSON.stringify({passed:true,pid,operationId:committed.operationId,events:events.length}));
 
