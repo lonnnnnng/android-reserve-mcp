@@ -26,7 +26,7 @@ try {
   let main;
   for(let i=0;i<20;i++){const scripts=await complete(webview,{action:'scripts',sessionId:webSession});main=scripts.value.scripts.find(row=>row.url==='https://owned-fixture.invalid/main.js');if(main)break;await new Promise(resolve=>setTimeout(resolve,200));}
   assert.ok(main);const source=await complete(webview,{action:'source',sessionId:webSession,scriptId:main.scriptId});assert.equal(await fs.readFile(path.join(source.job.dir,source.value.artifact),'utf8'),sourceText);
-  sessionId=normal((await complete(frida,{action:'attach',deviceId:serial,pid})).value).session_id;
+  sessionId=normal((await complete(frida,{action:'attach',rootRead: process.env.ANDROID_RESERVE_ROOT_READ === '1', deviceId:serial,pid})).value).session_id;
   scriptId=normal((await complete(frida,{action:'trace-java-group',sessionId,maxEvents:24,javaHooks:['submit','complete'].map(id=>({id,className:packageName+'.MainActivity$OwnedBridge',methodName:inventory?(id==='submit'?'submitReservation':'settleReservation'):id,argumentTypes:Array(inventory?(id==='submit'?3:4):2).fill('int'),returnType:'void',captureReceiver:true}))})).value).script_id;
   let state;
   for(let i=0;i<20;i++){state=await complete(frida,{action:'status',sessionId});if(normal(state.value).messages.some(row=>row.script_id===scriptId&&row.payload?.event==='java-group-ready'))break;await new Promise(resolve=>setTimeout(resolve,200));}

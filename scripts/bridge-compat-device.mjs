@@ -45,7 +45,7 @@ try {
   const compiler = fileURLToPath(import.meta.resolve('frida-compile/dist/cli.js'));
   const compiled = await run(process.execPath, ['--max-old-space-size=512', compiler, source, '-o', bundle, '-B', 'iife', '-F', 'unescaped', '-T', 'none', '-S'], { cwd: root, timeoutMs: 90000, maxBytes: 256000 });
   await fs.writeFile(path.join(root, 'compile.log'), compiled.stdout + compiled.stderr); checked(compiled, '兼容探针编译'); identity.bundleSha256 = await hash(bundle);
-  sessionId = (await complete({ action: 'attach', deviceId: serial, pid: identity.pid })).session_id;
+  sessionId = (await complete({ action: 'attach', rootRead: process.env.ANDROID_RESERVE_ROOT_READ === '1', deviceId: serial, pid: identity.pid })).session_id;
   scriptId = (await complete({ action: 'load', sessionId, scriptPath: bundle })).script_id;
   for (let count = 0; count < 100; count++) {
     await status(); const captured = [...events.values()];

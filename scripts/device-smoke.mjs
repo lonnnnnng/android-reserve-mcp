@@ -39,13 +39,13 @@ try{
  await client.connect(transport);
  await adb(['shell','am','start','-W','-n',packageName+'/.MainActivity']);
  const pid=Number((await adb(['shell','pidof',packageName])).stdout.trim());assert.ok(Number.isSafeInteger(pid)&&pid>0);
- let started=unpack(await complete({action:'attach',deviceId:serial,pid}));let sessionId=started.session_id;
+ let started=unpack(await complete({action:'attach',rootRead: process.env.ANDROID_RESERVE_ROOT_READ === '1', deviceId:serial,pid}));let sessionId=started.session_id;
  await observe(sessionId);await new Promise(r=>setTimeout(r,1800));
  const attached=await complete({action:'status',sessionId});
  const events=payloads(unpack(attached));assert.ok(events.some(e=>e.arguments[0].int32===2&&e.arguments[1].int32===7&&e.returnValue.int32===9),'未捕获JNI参数和返回值');
  await complete({action:'close',sessionId});
  await adb(['shell','am','force-stop',packageName]);
- started=unpack(await complete({action:'spawn',deviceId:serial,packageName}));sessionId=started.session_id;
+ started=unpack(await complete({action:'spawn',rootRead: process.env.ANDROID_RESERVE_ROOT_READ === '1', deviceId:serial,packageName}));sessionId=started.session_id;
  await observe(sessionId);await complete({action:'resume',sessionId});await new Promise(r=>setTimeout(r,1800));
  const spawned=await complete({action:'status',sessionId});assert.ok(payloads(unpack(spawned)).some(e=>e.returnValue.int32===9),'spawn/resume未捕获JNI调用');
  await complete({action:'close',sessionId});

@@ -19,7 +19,7 @@ const adb = async args => checked(await run(await tool('adb'), ['-s', serial, ..
 let sessionId, passed = false, driven = false, error;
 try {
   const pid = Number((await adb(['shell','pidof',packageName])).stdout.trim()); assert.ok(pid > 0);
-  sessionId = normal((await complete({ action: 'attach', deviceId: serial, pid })).value).session_id;
+  sessionId = normal((await complete({ action: 'attach', rootRead: process.env.ANDROID_RESERVE_ROOT_READ === '1', deviceId: serial, pid })).value).session_id;
   const observed = await complete({ action: 'trace-mono', sessionId, ...config }), scriptId = normal(observed.value).script_id;
   for (let i = 0; i < 24; i++) {
     const status = normal((await complete({ action: 'status', sessionId })).value);

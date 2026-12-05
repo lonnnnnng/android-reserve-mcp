@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { validProcessIdentity } from './process-identity.js';
 import { aborted } from './deadline.js';
 
 export const captureHash=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -46,8 +47,10 @@ export function fridaCapture(value,scriptId) {
   if(observation.messages_truncated!==false||record.partial||observation.partial||value.isError)reasons.push('source-capture-incomplete');
   if(selected.some(({message})=>message.type!=='send'||typeof message.payload?.event!=='string'||message.partial||Object.entries(message).some(([key,v])=>(key==='truncated'||key.endsWith('_truncated'))&&v!==false)))reasons.push('source-message-incomplete');
   const events=selected.filter(({message})=>typeof message.payload?.event==='string').map(({message})=>message.payload);
+  if (!validProcessIdentity(value.processIdentity)) reasons.push('source-process-identity-unverified');
+  else if (value.processIdentity.pid !== observation.pid || value.processIdentity.serial !== observation.device_id) reasons.push('source-process-identity-mismatch');
   if(events.some(event=>event.pid!==observation.pid))reasons.push('source-process-mismatch');
-  return{events,reasons,source:{scriptId,sessionId:observation.session_id,deviceId:observation.device_id,pid:observation.pid,messageIndices:selected.map(({index})=>index)}};
+  return{events,reasons,source:{processIdentity:value.processIdentity,scriptId,sessionId:observation.session_id,deviceId:observation.device_id,pid:observation.pid,messageIndices:selected.map(({index})=>index)}};
 }
 
 export async function captureWebviewJobs(context,args) {

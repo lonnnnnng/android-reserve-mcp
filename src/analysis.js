@@ -14,12 +14,16 @@ export async function artifact(context, args) {
   return context.jobs.start(`产物 ${args.action}`, async (signal, dir) => {
     const output = path.join(dir, 'inventory.json');
     const parameters = [artifactHelper, args.action, input, output];
+    let extractedPath;
     if (args.action === 'extract') {
       const name = path.posix.basename(args.chain.at(-1));
-      parameters.push(JSON.stringify(args.chain), path.join(dir, 'extracted-' + name));
+      extractedPath = path.join(dir, 'extracted-' + name);
+      parameters.push(JSON.stringify(args.chain), extractedPath);
     }
     const result = checked(await run(await tool('python3'), parameters, { signal, timeoutMs: 180000, maxBytes: 256000 }), '产物索引/提取');
-    return { ...JSON.parse(result.stdout), input, limitation: '框架指纹是候选；包名/签名/分包完整性尚未验证' };
+    // long: 只返回本次任务生成并通过目录护栏的路径，Agent可继续分析，不能把归档文本里的路径当产物位置。
+    if (extractedPath) extractedPath = await context.paths.artifact(dir, path.basename(extractedPath));
+    return { ...JSON.parse(result.stdout), input, ...(extractedPath ? {extractedPath} : {}), nextSteps: [{tool:'artifacts',arguments:{action:'read',jobId:path.basename(dir),path:'inventory.json'}}], limitation: '框架指纹是候选；包名/签名/分包完整性尚未验证' };
   });
 }
 

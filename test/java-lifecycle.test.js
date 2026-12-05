@@ -1,3 +1,4 @@
+import { identityAdb } from './fixtures/process-identity.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -20,16 +21,16 @@ async function fixture() {
   const state = { compileError: false, loadError: false, unloadError: false, missingId: false, messages: [], calls: [], compiled: 0 };
   const backend = { async call(name, args) {
     state.calls.push({ name, args });
-    if (name === 'start_frida_session') return { structuredContent: { session_id: randomUUID(), pid: 1234 } };
+    if (name === 'start_frida_session') return { structuredContent: { session_id: randomUUID(), pid: 1234, device_id: args.device_id } };
     if (name === 'load_frida_script') {
       if (state.loadError) throw new Error('load connection lost');
       return { structuredContent: { normalized_result: { script_id: state.missingId ? undefined : randomUUID(), messages: state.loadMessages || [] } } };
     }
     if (name === 'unload_frida_script' && state.unloadError) throw new Error('unload connection lost');
-    if (name === 'frida_session_status') return { structuredContent: { normalized_result: { messages: state.messages } } };
+    if (name === 'frida_session_status') return { structuredContent: { normalized_result: { session_id: args.session_id, device_id: 'owned-device', pid:1234, state:'running', messages: state.messages } } };
     return { structuredContent: {} };
   }, async close() {} };
-  const context = await createContext({ allowedRoots: [root], workspace: path.join(root, 'work'), backend, javaCompiler: async (args, dir) => {
+  const context = await createContext({ adb: identityAdb, allowedRoots: [root], workspace: path.join(root, 'work'), backend, javaCompiler: async (args, dir) => {
     state.compiled++; if (state.compileError) throw new Error('compiler failed'); return path.join(dir, 'mock.bundle.js');
   } });
   async function attach(deviceId = 'owned-device') {

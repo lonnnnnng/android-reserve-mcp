@@ -1,3 +1,5 @@
+import { bundledRecipes } from './core/recipes.js';
+import { readUtf8Page, readArtifactPage } from './core/utf8-page.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -20,6 +22,7 @@ import { withDeadline } from './core/deadline.js';
 import { deepDiagnostics } from './core/diagnostics.js';
 import { rawDexQuery } from './core/dex-query.js';
 import { prepareJavaCompatibility } from './core/java-profile.js';
+import { deviceAdb, readProcessIdentity, readBootId, sameProcess, identityError, validPackage } from './core/process-identity.js';
 import { WebViews } from './core/webview.js';
 import { kotlinMetadata } from './core/kotlin.js';
 export { webview } from './core/webview.js';
@@ -36,7 +39,8 @@ const required = (value, name) => { if (value === undefined || value === '') thr
 export async function createContext(options = {}) {
   const paths = await Paths.create(options.allowedRoots || [process.cwd()], options.workspace || path.join(os.homedir(), '.local/share/android-reserve-mcp'));
   const jobs = new Jobs(paths.workspace, { closeTimeoutMs: options.jobCloseTimeoutMs || 10000 }); await jobs.init();
-  return { paths, jobs, backend: options.backend || new Backend(options), webviews: options.webviews || new WebViews(options.adb, paths.workspace), nativeTargets: new NativeTargets(options.nativeFactory || (() => new Backend({ ...options, nativeEngine: true }))), sessions: new Set(), sessionTargets: new Map(), scripts: new Map(), javaObservers: new Map(), javaBridgeRoot: options.javaBridgeRoot, compileJava: options.javaCompiler || ((args, dir, signal) => compileJavaAgent(args, dir, signal, { bridgeRoot: options.javaBridgeRoot })),
+  const adb = options.adb || deviceAdb;
+  return { paths, jobs, adb, processIdentity: (args, signal) => readProcessIdentity(adb, args, signal), bootIdentity: (args, signal) => readBootId(adb, args, signal), sessionIdentities: new Map(), blockedSessions: new Set(), backend: options.backend || new Backend(options), webviews: options.webviews || new WebViews(options.adb, paths.workspace), nativeTargets: new NativeTargets(options.nativeFactory || (() => new Backend({ ...options, nativeEngine: true }))), sessions: new Set(), sessionTargets: new Map(), scripts: new Map(), javaObservers: new Map(), javaBridgeRoot: options.javaBridgeRoot, compileJava: options.javaCompiler || ((args, dir, signal) => compileJavaAgent(args, dir, signal, { bridgeRoot: options.javaBridgeRoot })),
     skillRoots: options.skillRoots || [path.join(os.homedir(), '.config/opencode/skills')],
     async close() {
       if (this.closing) return this.closing;
@@ -61,7 +65,7 @@ export async function createContext(options = {}) {
           attempt('Native清理', () => this.nativeTargets.close({ timeoutMs })),
           ...[...this.sessions].map(id => attempt('Frida会话清理', async signal => {
             await this.backend.call('close_frida_session', { session_id: id }, signal, { timeoutMs });
-            this.sessions.delete(id); this.sessionTargets.delete(id); this.scripts.delete(id); this.javaObservers.delete(id);
+            this.sessions.delete(id); this.sessionIdentities.delete(id); this.blockedSessions.delete(id); this.sessionTargets.delete(id); this.scripts.delete(id); this.javaObservers.delete(id);
           })),
         ]);
         await attempt('REA退出', () => this.backend.close());
@@ -248,13 +252,15 @@ export async function device(context, args) {
     if (!/^[A-Za-z0-9._:]+(?:-[A-Za-z0-9._:]+)*$/.test(serial) || serial.startsWith('-')) throw new Error('无效设备序列号');
     const actions = { inspect: ['shell', 'getprop'], packages: ['shell', 'pm', 'list', 'packages'], processes: ['shell', 'ps', '-A'], logcat: ['logcat', '-d', '-t', String(args.limit || 100)] };
     parameters = ['-s', serial, ...actions[args.action]];
-    if(args.captureProfile)parameters.push('--pid='+args.pid,'-v','threadtime','-s','RNReserveCausal:I','RNReserveFabric:I','ReactNativeJS:I');
+    if(args.action==='logcat'&&args.pid)parameters.push('--pid='+args.pid);
+    if(args.captureProfile)parameters.push('-v','threadtime','-s','RNReserveCausal:I','RNReserveFabric:I','ReactNativeJS:I');
   }
   const executable = await tool('adb');
   return context.jobs.start(`ADB ${args.action}`, async signal => {
-    const verify=async()=>{if(args.captureProfile){const pid=checked(await run(executable,['-s',args.serial,'shell','pidof',args.packageName],{signal,timeoutMs:5000,maxBytes:1024}),'RN进程核对');if(pid.stdout.trim()!==String(args.pid))throw new Error('RN packageName/pid不匹配');}};
-    await verify();const result=checked(await run(executable,parameters,{signal,timeoutMs:20000,maxBytes:512000}),'ADB 只读观测');await verify();
-    return {serial:args.serial,...result,...(args.captureProfile?{capture:{profile:args.captureProfile,pid:args.pid,packageName:args.packageName,format:'threadtime'}}:{})};
+    const before = args.action === 'logcat' && args.pid ? await context.processIdentity(args, signal) : null;
+    const result=checked(await run(executable,parameters,{signal,timeoutMs:20000,maxBytes:512000}),'ADB 只读观测');
+    if (before && !sameProcess(before, await context.processIdentity(args, signal))) throw identityError('logcat采集期间进程身份改变');
+    return {serial:args.serial,...result,processIdentity:before,...(before?{logOwnership:'unverified-buffer',identityCoverage:'current-process-before-and-after-capture-only'}:{}),...(args.captureProfile?{partial:true,capture:{profile:args.captureProfile,pid:args.pid,packageName:args.packageName,format:'threadtime',processIdentity:before,logOwnership:'unverified-buffer'},limitation:'身份仅证明采集时的进程；缓冲日志可能来自同PID前代，不能据此证明日志归属'}:{})};
   });
 }
 
@@ -275,7 +281,7 @@ export async function frida(context, args) {
     if (parameters.device_id === 'local') throw new Error('Android 观测不接受宿主机 local，请明确 Android deviceId');
   }
   if (args.action === 'attach') { parameters.mode = 'attach'; parameters.pid = required(args.pid, 'pid'); }
-  if (args.action === 'spawn') { parameters.mode = 'spawn'; parameters.program = required(args.packageName, 'packageName'); }
+  if (args.action === 'spawn') { parameters.mode = 'spawn'; parameters.program = required(args.packageName, 'packageName'); validPackage(parameters.program); }
   if (['attach', 'spawn'].includes(args.action)) parameters.capture_limits = { session_bytes: 1048576, message_type_bytes: 32768, message_text_bytes: 8192, json_nodes: 2000, json_depth: 20 };
   if (['load', 'runtime', 'trace-native', 'java-methods', 'java-loaders', 'trace-java', 'trace-java-group', 'trace-jni', 'trace-mono', 'unload', 'resume', 'status', 'close'].includes(args.action)) {
     parameters.session_id = required(args.sessionId, 'sessionId');
@@ -306,8 +312,22 @@ export async function frida(context, args) {
   }
   const releaseReservation = () => { if (reservation && context.javaObservers.get(args.sessionId) === reservation) context.javaObservers.delete(args.sessionId); };
   try { return await context.jobs.start(`Frida ${args.action}`, async (signal, dir) => {
-    let loadedId, managedFailure = false;
+    let loadedId, createdId, managedFailure = false;
+    const targetArgs = { serial: args.deviceId, pid: args.pid, packageName: args.packageName, rootRead: args.rootRead };
+    const verifySession = async () => {
+      const saved = context.sessionIdentities.get(args.sessionId);
+      if (!saved || context.blockedSessions.has(args.sessionId)) throw identityError('会话进程身份未确认，请close后重新建立');
+      let current;
+      try { current = await context.processIdentity(saved.args, signal); } catch(error) { if(error.identityMismatch) context.blockedSessions.add(args.sessionId); throw error; }
+      if (!sameProcess(current, saved.identity)) { context.blockedSessions.add(args.sessionId); throw identityError('Frida进程已重启或PID已复用，请close会话'); }
+      return current;
+    };
+    let before, boot;
+
     try {
+    if (args.action === 'attach') before = await context.processIdentity(targetArgs, signal);
+    if (args.action === 'spawn') boot = await context.bootIdentity(targetArgs, signal);
+    if (args.sessionId && args.action !== 'close') await verifySession();
     if (generated) {
       parameters.source_kind = 'file'; parameters.path = path.join(dir, 'observer.js');
       await fs.writeFile(parameters.path, generated);
@@ -317,11 +337,49 @@ export async function frida(context, args) {
       parameters.source_kind = 'file'; parameters.path = await context.compileJava(args, dir, signal);
       if (signal.aborted) throw new Error('Java observer任务已取消，未继续注入');
       if (!context.sessions.has(args.sessionId)) throw new Error('Frida会话已关闭，未继续注入');
-      if (reservation) reservation.state = 'loading';
     }
-    if (monoAction && reservation) reservation.state = 'loading';
-    const result = await context.backend.call(names[args.action], parameters, signal);
+    if (args.sessionId && args.action !== 'close') await verifySession();
+    if (signal.aborted) throw new Error('Frida任务在派发前已取消');
+    if (reservation && observerAction) reservation.state = 'loading';
+    const mutation = ['attach','spawn','load','runtime','trace-native','java-methods','java-loaders','trace-java','trace-java-group','trace-jni','trace-mono','unload','resume','close'].includes(args.action);
+    // long: 副作用一旦派发，用户取消不能丢掉回包中的资源ID；独立期限收取结果后再决定回收。
+    const result = mutation
+      ? await withDeadline(dispatchSignal => context.backend.call(names[args.action], parameters, dispatchSignal), {timeoutMs:60000,label:'Frida副作用回执'})
+      : await context.backend.call(names[args.action], parameters, signal);
     const record = structured(result), observation = record.normalized_result || record;
+    if (args.action === 'unload') {
+      context.scripts.get(args.sessionId).delete(args.scriptId);
+      if (context.javaObservers.get(args.sessionId)?.scriptId === args.scriptId) context.javaObservers.delete(args.sessionId);
+    }
+    if (args.action === 'close') { context.sessions.delete(parameters.session_id); context.sessionIdentities.delete(args.sessionId); context.blockedSessions.delete(args.sessionId); context.sessionTargets.delete(args.sessionId); context.scripts.delete(args.sessionId); context.javaObservers.delete(args.sessionId); }
+    if (names[args.action] === 'load_frida_script' && observation.script_id) {
+      loadedId = observation.script_id;
+      if (!context.scripts.has(args.sessionId)) context.scripts.set(args.sessionId, new Set());
+      context.scripts.get(args.sessionId).add(loadedId);
+      if (reservation) { reservation.scriptId = loadedId; reservation.state = 'loaded'; }
+    }
+    if (['attach', 'spawn'].includes(args.action)) {
+      createdId = observation.session_id;
+      if (!createdId) throw new Error('后端未返回 session_id，无法登记会话');
+      context.sessions.add(createdId); context.blockedSessions.add(createdId);
+      if (observation.state === 'detached') throw identityError('Frida会话已分离');
+      if (observation.device_id !== args.deviceId || !Number.isSafeInteger(observation.pid) || observation.pid < 1 || (args.action === 'attach' && observation.pid !== args.pid)) throw identityError('后端返回的设备/PID身份不匹配');
+      const identity = await context.processIdentity({ ...targetArgs, pid: observation.pid }, signal);
+      if ((before && !sameProcess(before, identity)) || (boot && boot !== identity.bootId)) throw identityError('Frida建立期间进程或设备已重启');
+      const verified = structured(await context.backend.call('frida_session_status', {session_id:createdId}, signal));
+      const currentSession = verified.normalized_result || verified;
+      if (currentSession.state === 'detached' || currentSession.pid !== identity.pid || currentSession.device_id !== identity.serial) throw identityError('Frida建立后会话身份无法确认');
+      if (!sameProcess(identity, await context.processIdentity({...targetArgs,pid:observation.pid},signal))) throw identityError('Frida建立后进程身份已改变');
+      if (signal.aborted) throw new Error('Frida建立已取消');
+      context.sessionIdentities.set(createdId, { identity, args: { ...targetArgs, pid: observation.pid } });
+      context.sessionTargets.set(createdId, JSON.stringify([identity.serial, identity.pid]));
+      context.blockedSessions.delete(createdId); result.processIdentity = identity;
+    } else if (args.sessionId && !['close','unload'].includes(args.action)) {
+      result.processIdentity = await verifySession();
+      if (observation.pid !== undefined && observation.pid !== result.processIdentity.pid || observation.device_id !== undefined && observation.device_id !== result.processIdentity.serial) { context.blockedSessions.add(args.sessionId); throw identityError('Frida结果进程身份不匹配'); }
+    }
+    if (observation.state === 'detached' && !['close','unload'].includes(args.action)) {context.blockedSessions.add(args.sessionId);throw identityError('Frida会话已分离');}
+    if (signal.aborted && args.action !== 'close') throw new Error('Frida任务已取消');
     if (args.action === 'status') {
       const observer = context.javaObservers.get(args.sessionId);
       const failure = observer?.scriptId && (observation.messages || []).find(message => message.script_id === observer.scriptId && (message.type === 'error' || ['java-compatibility-blocked', 'java-setup-error', 'java-setup-timeout', 'java-unavailable', 'jni-setup-error', 'jni-unavailable', 'managed-setup-error', 'native-hook-error', 'module-wait-timeout'].includes(message.payload?.event)));
@@ -332,12 +390,6 @@ export async function frida(context, args) {
         error.diagnostic = result; throw error;
       }
     }
-    if (names[args.action] === 'load_frida_script' && observation.script_id) {
-      loadedId = observation.script_id;
-      if (!context.scripts.has(args.sessionId)) context.scripts.set(args.sessionId, new Set());
-      context.scripts.get(args.sessionId).add(loadedId);
-      if (reservation) { reservation.scriptId = loadedId; reservation.state = 'loaded'; }
-    }
     if (generated || javaAction) {
       const failure = (observation.messages || []).find(message => (!loadedId || !message.script_id || message.script_id === loadedId) && (message.type === 'error' || ['java-compatibility-blocked', 'java-setup-error', 'java-setup-timeout', 'java-unavailable', 'jni-setup-error', 'jni-unavailable', 'managed-setup-error', 'native-hook-error'].includes(message.payload?.event)));
       if (failure) {
@@ -346,23 +398,23 @@ export async function frida(context, args) {
       }
       if (!loadedId) throw new Error('后端未返回script_id，脚本注入状态不确定，请close会话');
     }
-    if (['attach', 'spawn'].includes(args.action)) {
-      const id = record.session_id;
-      if (!id) throw new Error('后端未返回 session_id，无法登记会话');
-      context.sessions.add(id);
-      const pid = record.pid || args.pid;
-      if (Number.isSafeInteger(pid) && pid > 0) context.sessionTargets.set(id, JSON.stringify([parameters.device_id, pid]));
-    }
-    if (args.action === 'unload') {
-      context.scripts.get(args.sessionId).delete(args.scriptId);
-      if (context.javaObservers.get(args.sessionId)?.scriptId === args.scriptId) context.javaObservers.delete(args.sessionId);
-    }
-    if (args.action === 'close') { context.sessions.delete(parameters.session_id); context.sessionTargets.delete(args.sessionId); context.scripts.delete(args.sessionId); context.javaObservers.delete(args.sessionId); }
     return result;
     } catch (error) {
+      // long: 后端已建立的会话不能因调用取消而丢失；独立期限按session ID清理，失败保留可close句柄。
+      if (createdId) {
+        context.blockedSessions.add(createdId);
+        try {
+          await withDeadline(cleanupSignal => context.backend.call('close_frida_session', { session_id: createdId }, cleanupSignal, { timeoutMs: 5000 }), { timeoutMs: 5500, label: 'Frida建立失败清理' });
+          context.sessions.delete(createdId); context.sessionIdentities.delete(createdId); context.sessionTargets.delete(createdId); context.blockedSessions.delete(createdId);
+        } catch (cleanupError) { error.diagnostic = { sessionId: createdId, cleanupUnconfirmed: true, error: cleanupError.message }; }
+      }
       let cleanupConfirmed = reservation ? ['queued', 'compiling'].includes(reservation.state) : !loadedId;
-      if (loadedId && (generated || javaAction || managedFailure)) {
-        try { await context.backend.call('unload_frida_script', { session_id: args.sessionId, script_id: loadedId }, undefined, { timeoutMs: 5000 }); context.scripts.get(args.sessionId)?.delete(loadedId); cleanupConfirmed = true; } catch {}
+      if (loadedId && (names[args.action] === 'load_frida_script' || managedFailure)) {
+        try { await context.backend.call('unload_frida_script', { session_id: args.sessionId, script_id: loadedId }, undefined, { timeoutMs: 5000 }); context.scripts.get(args.sessionId)?.delete(loadedId); cleanupConfirmed = true; }
+        catch (cleanupError) {
+          // long: 取消后仍存活的脚本必须留下可读诊断与句柄，否则Agent只看到canceled便会遗漏设备清理。
+          error.diagnostic = { ...error.diagnostic, cleanupUnconfirmed: true, sessionId: args.sessionId, scriptId: loadedId, cleanupError: String(cleanupError.message).slice(0, 1600), nextSteps: [{tool:'frida',arguments:{action:'close',sessionId:args.sessionId}}] };
+        }
       }
       // long: 注入结果或撤销状态不确定时保留占位，要求close会话，不能允许下一次trace覆盖可能仍在运行的hook。
       if (reservation && context.javaObservers.get(args.sessionId) === reservation) {
@@ -416,19 +468,21 @@ export async function artifacts(context, args) {
     if (!within(job.dir, real)) throw new Error('产物目录越界');
     const entries = await fs.readdir(real, { withFileTypes: true });
     const offset = args.offset || 0, limit = Math.min(args.limit || 50, 100);
-    return { entries: entries.slice(offset, offset + limit).map(e => ({ name: e.name, directory: e.isDirectory(), symlink: e.isSymbolicLink() })), nextOffset: entries.length > offset + limit ? offset + limit : null };
+    entries.sort((a,b)=>a.name.localeCompare(b.name));
+    const nextOffset = entries.length > offset + limit ? offset + limit : null;
+    return { nextSteps: nextOffset === null ? [] : [{tool:'artifacts',arguments:{...args,offset:nextOffset,limit}}], entries: entries.slice(offset, offset + limit).map(e => ({ name: e.name, directory: e.isDirectory(), symlink: e.isSymbolicLink() })), nextOffset: entries.length > offset + limit ? offset + limit : null };
   }
   const file = await context.paths.artifact(job.dir, required(args.path, 'path'));
   const handle = await fs.open(file, 'r');
   try {
     const offset = args.offset || 0, limit = Math.min(args.limit || 12000, 32000);
-    const buffer = Buffer.alloc(limit); const { bytesRead } = await handle.read(buffer, 0, limit, offset);
-    const size = (await handle.stat()).size;
-    return { path: args.path, offset, bytes: bytesRead, totalBytes: size, text: buffer.subarray(0, bytesRead).toString('utf8'), nextOffset: offset + bytesRead < size ? offset + bytesRead : null };
+    const page = await readArtifactPage(handle, offset, limit, args.encoding);
+    return { path: args.path, ...page, nextSteps: page.nextOffset === null ? [] : [{tool:'artifacts',arguments:{...args,offset:page.nextOffset,limit}}] };
   } finally { await handle.close(); }
 }
 
 export async function guidance(context, args) {
+  if (['recipes','recipe'].includes(args.action)) return bundledRecipes(args);
   if (args.action === 'list') {
     const entries = [];
     for (const root of context.skillRoots) for (const name of skillNames) {
@@ -448,9 +502,8 @@ export async function guidance(context, args) {
     if (relative !== 'SKILL.md' && !relative.startsWith('references' + path.sep)) throw new Error('仅提供 Skill 说明与 references 文档');
     const handle = await fs.open(file, 'r');
     try {
-      const buffer = Buffer.alloc(Math.min(args.limit || 8000, 20000)), offset = args.offset || 0;
-      const { bytesRead } = await handle.read(buffer, 0, buffer.length, offset); const total = (await handle.stat()).size;
-      return { name, path: relative, text: buffer.subarray(0, bytesRead).toString('utf8'), nextOffset: offset + bytesRead < total ? offset + bytesRead : null };
+      const page = await readUtf8Page(handle, args.offset || 0, Math.min(args.limit || 8000, 20000));
+      return { name, path: relative, ...page, nextSteps: page.nextOffset === null ? [] : [{tool:'guidance',arguments:{...args,offset:page.nextOffset}}] };
     } finally { await handle.close(); }
   }
   throw new Error('本地未安装该 Skill 或资料不存在');

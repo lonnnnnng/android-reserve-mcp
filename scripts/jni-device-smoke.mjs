@@ -60,7 +60,7 @@ const cleanupErrors=[];
 try {
   await client.connect(transport);
   await adb(['shell', 'am', 'force-stop', packageName]);
-  let sessionId = unpack(await complete({ action: 'spawn', deviceId: serial, packageName })).session_id;
+  let sessionId = unpack(await complete({ action: 'spawn', rootRead: process.env.ANDROID_RESERVE_ROOT_READ === '1', deviceId: serial, packageName })).session_id;
   const observer = await complete({ ...registration, sessionId });
   await until(sessionId, rows => rows.some(e => e.event === 'jni-observer-ready'), scriptId(observer));
   const delayedObserver = await complete({ action: 'trace-native', sessionId, moduleName: 'libdelayed.so', symbolName: 'owned_delayed_add', argumentOffset: 2, argumentCount: 2, moduleWaitMs: 8000, maxEvents: 4 });
@@ -111,7 +111,7 @@ try {
   await complete({ action: 'unload', sessionId, scriptId: scriptId(outcome) });
   await complete({ action: 'close', sessionId });
   const pid = Number((await adb(['shell', 'pidof', packageName])).stdout.trim()); assert.ok(pid > 0 && Number.isSafeInteger(pid));
-  sessionId = unpack(await complete({ action: 'attach', deviceId: serial, pid })).session_id;
+  sessionId = unpack(await complete({ action: 'attach', rootRead: process.env.ANDROID_RESERVE_ROOT_READ === '1', deviceId: serial, pid })).session_id;
   const attached = await complete({ ...registration, sessionId });
   await until(sessionId, list => list.some(e => e.event === 'jni-register-result' && e.outcome === 'success'), scriptId(attached));
   await complete({ action: 'unload', sessionId, scriptId: scriptId(attached) });

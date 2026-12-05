@@ -32,7 +32,7 @@ try{
   const opened=await complete('webview',{action:'open',serial,packageName,pid,rootRead:true}),webSession=opened.result.sessionId;
   const dom=await complete('webview',{action:'dom',sessionId:webSession}),html=await fs.readFile(path.join(dom.job.dir,dom.result.artifact),'utf8');
   assert.match(html,/RESERVE_WEBVIEW_V05/,html.slice(-2000));assert.match(html,/data-bridge="90"/);
-  const attached=await complete('frida',{action:'attach',deviceId:serial,pid}),sessionId=normal(attached.result).session_id;
+  const attached=await complete('frida',{action:'attach',rootRead: process.env.ANDROID_RESERVE_ROOT_READ === '1', deviceId:serial,pid}),sessionId=normal(attached.result).session_id;
   const enumeration=await complete('frida',{action:'java-loaders',sessionId});const loaderEvents=await until(sessionId,scriptId(enumeration.result),list=>list.some(e=>e.event==='java-loaders'));
   const selected=loaderEvents.find(e=>e.event==='java-loaders').records.filter(r=>r.type==='dalvik.system.DexClassLoader'&&r.dexPaths.some(p=>p.includes('reserve-loader-')));assert.equal(selected.length,1);const loaderSelector=selected[0].selector;
   await complete('frida',{action:'unload',sessionId,scriptId:scriptId(enumeration.result)});

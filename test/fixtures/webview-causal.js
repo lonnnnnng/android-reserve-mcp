@@ -1,9 +1,10 @@
+import { ownedIdentity } from './process-identity.js';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 
 export function webviewCausalFixture() {
   const sourceText=fs.readFileSync(new URL('../../examples/fixtures/webview/causal.js',import.meta.url),'utf8');
-  const scope={sessionId:'web-owned',processEpoch:'boot:start',serial:'owned-device',pid:42,partial:false};
+  const scope={sessionId:'web-owned',processEpoch:ownedIdentity().bootId+':100',processIdentity:ownedIdentity('owned-device'),serial:'owned-device',pid:42,partial:false};
   const messages=[{event:'java-group-ready',hooks:['submit','complete'].map(id=>({id,methodKey:'dev.androidreserve.fixture.MainActivity$OwnedBridge.'+id+'(int,int):void'}))}],requests=[],domSnapshots=[];
   for(let index=0;index<2;index++) {
     const id=index+100;
@@ -16,7 +17,7 @@ export function webviewCausalFixture() {
     const html=`<body data-operation="${id}" data-result="54"><pre id="status">DONE:${id}:54</pre></body>`;
     domSnapshots.push({capture:{...scope,sha256:createHash('sha256').update(html).digest('hex')},html});
   }
-  return {contract:'webview-owned-v1',web:{opened:{...scope,target:{id:'target-1',url:'https://owned-fixture.invalid/'}},source:{...scope,sha256:createHash('sha256').update(sourceText).digest('hex'),metadata:{url:'https://owned-fixture.invalid/main.js',scriptId:'3'}},sourceText,network:{...scope,requests},domSnapshots},frida:{sessionId:'frida-owned',scriptId:'script-owned',status:{structuredContent:{operation:'frida_session_status',parameters:{session_id:'frida-owned'},normalized_result:{session_id:'frida-owned',device_id:scope.serial,pid:42,messages_truncated:false,messages:messages.map((payload,index)=>({script_id:'script-owned',type:'send',payload:{traceId:'trace-owned',pid:42,sequence:index+1,...payload}}))}}}}};
+  return {contract:'webview-owned-v1',web:{opened:{...scope,target:{id:'target-1',url:'https://owned-fixture.invalid/'}},source:{...scope,sha256:createHash('sha256').update(sourceText).digest('hex'),metadata:{url:'https://owned-fixture.invalid/main.js',scriptId:'3'}},sourceText,network:{...scope,requests},domSnapshots},frida:{sessionId:'frida-owned',scriptId:'script-owned',status:{processIdentity:scope.processIdentity,structuredContent:{operation:'frida_session_status',parameters:{session_id:'frida-owned'},normalized_result:{session_id:'frida-owned',device_id:scope.serial,pid:42,messages_truncated:false,messages:messages.map((payload,index)=>({script_id:'script-owned',type:'send',payload:{traceId:'trace-owned',pid:42,sequence:index+1,...payload}}))}}}}};
 }
 
 export function inventoryCausalFixture(){

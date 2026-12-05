@@ -1,8 +1,7 @@
 # android-reserve-mcp
 
-> See the [current increment](docs/CURRENT-INCREMENT.md) for 0.6.1 capabilities and validation. GitHub and npm are published separately; use the source tag until the npm package is published.
-
-> 0.6.1 adds correlation from task artifacts and a second inventory fixture. See the [delivery report](docs/RELEASE-061-20261205.md). Existing clients stay pinned to 0.6.0 until npm publication.
+> 0.6.2 adds shared process identity, reliable cleanup diagnostics, bundled Agent workflows and lossless artifact paging. See the [release and migration notes](docs/RELEASE-062-20261205.md).
+> GitHub and npm are published separately. Existing OpenCode/Pi clients remain on npm 0.6.1 until 0.6.2 is published.
 
 [简体中文](README.zh-CN.md)
 
@@ -12,12 +11,14 @@
 
 The server does not upload APKs to a cloud service. It does not select devices, install applications, silently inject scripts into third-party APKs, or promote static candidates to runtime facts. Long-running work is stored in a bounded workspace with jobs, logs, reports, and evidence graphs.
 
-Current release: `0.6.1`.
+Current version: `0.6.2`.
 
-- GitHub: [v0.6.1](https://github.com/lonnnnnng/android-reserve-mcp/releases/tag/v0.6.1)
-- npm: `android-reserve-mcp@0.6.1`
+- GitHub: [v0.6.2](https://github.com/lonnnnnng/android-reserve-mcp/releases/tag/v0.6.2)
+- npm: `android-reserve-mcp@0.6.2`
 - Node.js: `>=26.12.1`
 - Top-level MCP tools: 20
+
+npm 0.6.2 must be published before the npm install command below is usable. Until then, use the v0.6.2 source tag.
 
 ## Capabilities
 
@@ -77,7 +78,7 @@ Each top-level tool selects an operation through an `action` field. The number o
 | `rebuild` | `build`, `sign` | Rebuilds apktool projects, zipaligns, signs, and verifies artifacts |
 | `jobs` | `list`, `status`, `cancel` | Lists, monitors, cancels, and cleans up long tasks |
 | `artifacts` | `list`, `read` | Pages task artifacts, logs, and reports |
-| `guidance` | `list`, `read` | Reads allowed local Android reverse-engineering skills and references |
+| `guidance` | `recipes`, `recipe`, `list`, `read` | Local references and bundled Agent workflows |
 
 See [Tool Reference](docs/TOOL-REFERENCE.md) for complete schemas, examples, and evidence fields.
 
@@ -86,7 +87,7 @@ See [Tool Reference](docs/TOOL-REFERENCE.md) for complete schemas, examples, and
 ### Install from npm
 
 ```zsh
-npm install -g android-reserve-mcp@0.6.1
+npm install -g android-reserve-mcp@0.6.2
 node "$(npm root -g)/android-reserve-mcp/src/cli.js" --version
 ```
 
@@ -101,7 +102,7 @@ node "$(npm root -g)/android-reserve-mcp/src/cli.js" \
 ### Run from source
 
 ```zsh
-git clone --branch v0.6.1 https://github.com/lonnnnnng/android-reserve-mcp.git
+git clone --branch v0.6.2 https://github.com/lonnnnnng/android-reserve-mcp.git
 cd android-reserve-mcp
 npm ci --ignore-scripts
 node src/cli.js --version

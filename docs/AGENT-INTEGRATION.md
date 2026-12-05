@@ -2,19 +2,19 @@
 
 `android-reserve-mcp` 是一个本地 MCP stdio 服务。Agent 启动一个 Node.js 子进程，通过标准输入输出调用它；当前项目没有把 MCP 协议暴露成公网 HTTP 服务。需要远程使用时，应在运行 Agent 的机器上部署本项目，或另外部署受控的 MCP 网关。
 
-目标版本：`0.6.1`。GitHub 与 npm 分开发布；npm 尚未发布时先使用对应 tag 源码。要求 Node.js `>=26.12.1`。
+目标版本：`0.6.2`。GitHub 与 npm 分开发布；npm 尚未发布时先使用对应 tag 源码。要求 Node.js `>=26.12.1`。
 
 ## 通用准备
 
 ```zsh
-npm install -g android-reserve-mcp@0.6.1
+npm install -g android-reserve-mcp@0.6.2
 node "$(npm root -g)/android-reserve-mcp/src/cli.js" --version
 ```
 
-需要当前 `0.6.1` 源码时，使用 GitHub tag：
+需要当前 `0.6.2` 源码时，使用 GitHub tag：
 
 ```zsh
-git clone --branch v0.6.1 https://github.com/lonnnnnng/android-reserve-mcp.git
+git clone --branch v0.6.2 https://github.com/lonnnnnng/android-reserve-mcp.git
 cd android-reserve-mcp
 npm ci --ignore-scripts
 ```
@@ -213,3 +213,7 @@ Pi 的项目级 MCP 只有在项目被信任后才会连接；未信任时 `pi m
 ## 0.6.1真实Agent验收
 
 完整流程、隔离配置和明确的模型失败边界见[真实Agent验收](AGENT-ACCEPTANCE.md)。Compose现在可从已完成的Frida status任务直接关联，无需Agent将事件复制到新文件。配置连接检查与真实模型调用分别记录。
+
+## 0.6.2流程与客户端迁移
+
+OpenCode/Pi正式配置均固定npm 0.6.1；升级备份、实际连接和Pi codemode调用已通过。重启现有会话生效。0.6.2增加 guidance.recipes/recipe、任务/报告/分页nextSteps、UTF-8/base64分页；正式0.6.1客户端尚不能调用新增action。npm 0.6.2发布后再备份配置、升级pin并复验。迁移见[发布说明](RELEASE-062-20261205.md)。

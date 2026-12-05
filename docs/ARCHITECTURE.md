@@ -68,3 +68,9 @@ packages.js/package-set.py负责显式安装集合、签名/依赖验证、前�
 自定义ClassLoader通过独立ClassFactory加载，重新唯一匹配selector并核实实际定义loader，不改全局默认factory。所有编译Java/JNI动作共用同设备/PID占位。WebView会话独立于Frida：包名和进程代次逐次检查；取消读取不销毁会话，明确代次失配才关闭。退出清理失败在stderr与转发账本留诊断。
 
 证据图仅合并已有报告明确提供的关系；CDP采集正文与脚本静态索引按SHA连通，不能据此推断JS异步调用与Java事件同属一个业务调用。
+
+## 0.6.2进程身份与Agent流程
+
+process-identity.js共享boot/stat/cmdline/stat/boot采样与完整比较；Frida、WebView与指定PID的logcat复用。身份用于采集归属，不证明跨工具因果。旧证据缺字段降级，RN历史缓冲行归属未验证时partial。
+
+recipes.js随包提供固定工作流；Jobs给出可执行nextSteps，artifact与raw DEX结果继续指向报告，utf8-page.js处理有界文本/二进制页。副作用派发独立收取资源句柄，清理失败留下error.json与close入口；任务操作返回后进入提交边界，不把已提交资源藏在后到的取消终态。

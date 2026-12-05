@@ -1,8 +1,7 @@
 # android-reserve-mcp
 
-> 0.6.1 的能力与验收见[当前进展](docs/CURRENT-INCREMENT.md)。GitHub Release 与 npm 分开发布；npm 发布前可从对应 tag 运行源码。
-
-> 0.6.1新增任务产物直连与第二套库存样本，见[本轮交付](docs/RELEASE-061-20261205.md)。npm发布前正式客户端保持0.6.0。
+> 0.6.2新增跨工具进程身份、清理诊断、内置Agent流程和无损分页，见[发布与迁移说明](docs/RELEASE-062-20261205.md)。
+> GitHub与npm分开发布；npm 0.6.2上线前，现有OpenCode/Pi客户端保持0.6.1。
 
 [English](README.md)
 
@@ -12,12 +11,14 @@
 
 服务不把 APK 上传到云端，也不会自动选择设备、自动安装应用、静默注入第三方脚本或把静态候选说成运行事实。长任务使用有界 workspace 保存任务、日志、报告和证据图。
 
-当前发布版是 `0.6.1`：
+当前版本是 `0.6.2`：
 
-- GitHub：[v0.6.1](https://github.com/lonnnnnng/android-reserve-mcp/releases/tag/v0.6.1)
-- npm：`android-reserve-mcp@0.6.1`
+- GitHub：[v0.6.2](https://github.com/lonnnnnng/android-reserve-mcp/releases/tag/v0.6.2)
+- npm：`android-reserve-mcp@0.6.2`
 - Node.js：`>=26.12.1`
 - MCP 顶层工具：20 个
+
+npm安装命令需等待0.6.2发布后使用；此前可运行v0.6.2 tag源码。
 
 ## 有什么能力
 
@@ -77,7 +78,7 @@
 | `rebuild` | `build`、`sign` | 重建 apktool 工程、zipalign、签名和复验 |
 | `jobs` | `list`、`status`、`cancel` | 查询、取消和回收长任务 |
 | `artifacts` | `list`、`read` | 分页读取任务产物、日志和报告 |
-| `guidance` | `list`、`read` | 读取允许的本地 Android 逆向 Skill 和参考资料 |
+| `guidance` | `recipes`、`recipe`、`list`、`read` | 本地参考资料与随包分发的 Agent 流程 |
 
 完整参数、常用 action 和证据字段见[工具与用法参考](docs/TOOL-REFERENCE.md)。
 
@@ -86,7 +87,7 @@
 ### npm 安装
 
 ```zsh
-npm install -g android-reserve-mcp@0.6.1
+npm install -g android-reserve-mcp@0.6.2
 node "$(npm root -g)/android-reserve-mcp/src/cli.js" --version
 ```
 
@@ -101,7 +102,7 @@ node "$(npm root -g)/android-reserve-mcp/src/cli.js" \
 ### 从源码运行
 
 ```zsh
-git clone --branch v0.6.1 https://github.com/lonnnnnng/android-reserve-mcp.git
+git clone --branch v0.6.2 https://github.com/lonnnnnng/android-reserve-mcp.git
 cd android-reserve-mcp
 npm ci --ignore-scripts
 node src/cli.js --version

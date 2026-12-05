@@ -1,5 +1,7 @@
 # 使用、自定义与维护
 
+> 当前0.6.2发布范围、进程身份和Agent迁移见[RELEASE-062-20261205.md](RELEASE-062-20261205.md)。下方按历史版本保留原验收记录。
+
 ## OpenCode 专用模式
 
 将 [opencode.json](../examples/opencode.json) 的 `mcp.android-reserve` 合并进用户配置，修改为实际项目和 APK 根目录。将 [android-reserve.md](../examples/agents/android-reserve.md) 放入 `~/.config/opencode/agents/`。

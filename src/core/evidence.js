@@ -1,3 +1,4 @@
+import { validProcessIdentity } from './process-identity.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -99,6 +100,11 @@ export function indexEvidence(jobId, sources) {
     if(sha(value.mapping?.input?.sha256))scope.mappingHash=value.mapping.input.sha256.toLowerCase();
     if(Number.isSafeInteger(value.pid))scope.pid=value.pid;
     const citation={jobId,file:source,jsonPointer:pointer};
+    if(validProcessIdentity(value.processIdentity)){
+      const identity=value.processIdentity;
+      scope.process=add('android-process',[identity.serial,identity.bootId,identity.pid,identity.starttime,identity.cmdline],{...identity});
+      edge(run,scope.process,'captures-process',citation,'adb-boot-starttime-cmdline; not-causality');
+    }
     let artifact=parentArtifact;
     const hash=sha(value.sha256)?value.sha256:sha(value.inputSha256)?value.inputSha256:sha(value.input?.sha256)?value.input.sha256:null;
     if(hash){artifact=add('artifact',hash.toLowerCase(),{sha256:hash.toLowerCase(),bytes:value.bytes,sourcePath:typeof value.path==='string'?value.path.slice(0,4096):undefined});edge(run,artifact,'uses-or-produces',citation,'content-hash');if(parentArtifact&&parentArtifact!==artifact)edge(artifact,parentArtifact,'reported-derived-from',citation,'report-structure');}
@@ -106,6 +112,7 @@ export function indexEvidence(jobId, sources) {
       // long: CDP采集会话与进程代次是采集来源，不等于Frida的调用关联；只按实际正文哈希连到静态产物。
       const capture=add('webview-capture',[value.sessionId,value.processEpoch,jobId],{sessionId:value.sessionId,processEpoch:value.processEpoch,serial:value.serial,pid:value.pid,kindOfContent:value.kind,metadata:value.metadata});
       edge(capture,artifact,'captured-content',citation,'cdp-content-hash');
+      if(scope.process)edge(capture,scope.process,'observed-in-process',citation,'adb-process-identity; not-causality');
       if(value.kind==='body'&&typeof value.metadata?.requestId==='string'){
         const row=value.metadata,request=add('webview-request',[[value.sessionId,value.processEpoch],row.requestId],{sessionId:value.sessionId,processEpoch:value.processEpoch,requestId:row.requestId,observations:[requestSnapshot(row,{...citation,jsonPointer:pointer+'/metadata'},value.capturedAt)]});
         edge(request,artifact,'captured-response-body',citation,'same-cdp-session-request-id-content-hash');
@@ -113,9 +120,10 @@ export function indexEvidence(jobId, sources) {
     }
     if(typeof value.event==='string'&&scope.script){
       // long: PID/类名/RVA不能跨任务当唯一身份；只在会话+脚本+trace范围按报告的调用ID关联。
-      const runtime=[scope.device,scope.session,scope.pid,scope.script,scope.trace];
+      const runtime=[scope.device,scope.session,scope.pid,scope.script,scope.trace,...(scope.process?[scope.process]:[])];
       const data={event:value.event,pid:value.pid,sequence:value.sequence,methodKey:value.methodKey,className:value.className,address:value.address,rva:value.rva,module:value.module,outcome:value.outcome};
       const event=add('runtime-event',[runtime,value.sequence,key(value)],data);edge(run,event,'observed-result',citation,'reported-runtime-event');
+      if(scope.process)edge(event,scope.process,'observed-in-process',citation,'adb-process-identity; not-causality');
       if(value.receiverIdentity?.association==='jni-object-identity-history'&&typeof value.receiverIdentity.objectId==='string'){
         const object=add('java-runtime-object',[runtime,value.receiverIdentity.objectId],{scope,objectId:value.receiverIdentity.objectId});
         edge(event,object,'observes-receiver-identity',citation,'same-agent-jni-object-identity-history');

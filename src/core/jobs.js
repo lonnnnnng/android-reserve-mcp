@@ -61,18 +61,20 @@ export class Jobs {
     }
   }
   async execute({ job, operation, onQueuedCancel }, controller) {
-    let terminal, started = false;
+    let terminal, started = false, canceledAtOutcome;
     try {
       try {
         job.state = 'running'; await this.save(job);
         if (controller.signal.aborted) throw new Error('任务在执行前已取消');
         started = true;
         const result = await operation(controller.signal, job.dir);
+        // long: 操作返回即资源提交边界；写产物期间的新取消不能把已提交资源藏在canceled终态。
+        canceledAtOutcome = controller.signal.aborted;
         await fs.writeFile(path.join(job.dir, 'result.json'), JSON.stringify(result, null, 2));
         terminal = { result: 'result.json', state: result?.partial ? 'partial' : 'succeeded' };
         try { terminal.evidence=await evidenceForJob(job,result); } catch(error) { terminal.evidenceWarning=errorText(error).slice(0,300); }
       } catch (error) {
-        terminal = { state: 'failed', error: errorText(error) };
+        terminal = { state: 'failed', error: errorText(error), ...(error?.diagnostic?.cleanupUnconfirmed?{cleanupUnconfirmed:true}:{}) };
         // long: 对外保留可读修复提示，完整后端诊断留在任务内，避免双重JSON转义挤掉关键原因。
         if (error?.diagnostic) {
           try { await fs.writeFile(path.join(job.dir, 'error.json'), JSON.stringify(error.diagnostic, null, 2)); terminal.errorArtifact = 'error.json'; }
@@ -83,8 +85,8 @@ export class Jobs {
         try { onQueuedCancel?.(); }
         catch (error) { terminal.cleanupUnconfirmed = true; terminal.diagnosticError = errorText(error); }
       }
-      // long: 提交开始前收到的取消优先；提交期间不再改写同一终态，避免内存与磁盘给出不同结论。
-      if (controller.signal.aborted) terminal.state = 'canceled';
+      // long: 操作完成前的取消优先；完成后提交结果时保留资源句柄，终态仍只发布一次。
+      if (canceledAtOutcome ?? controller.signal.aborted) terminal.state = 'canceled';
       await this.publishTerminal(job, terminal);
     } finally { this.running.delete(job.id); this.pump(); }
   }
@@ -113,7 +115,15 @@ export class Jobs {
     pending.finally(() => this.canceling.delete(entry.job.id));
     return pending;
   }
-  summary(job) { return { id: job.id, label: job.label, state: job.state, createdAt: job.createdAt, finishedAt: job.finishedAt, result: job.result, error: job.error, errorArtifact: job.errorArtifact, diagnosticError: job.diagnosticError, persistenceError: job.persistenceError, evidence: job.evidence, evidenceWarning: job.evidenceWarning, ownership: job.ownership, recordedState: job.recordedState, recovery: job.recovery, cleanupUnconfirmed: job.cleanupUnconfirmed }; }
+  nextSteps(job) {
+    const step=(tool,args)=>({tool,arguments:args});
+    if (['queued','running'].includes(job.state)) return [step('jobs',{action:'status',jobId:job.id})];
+    if (['succeeded','partial'].includes(job.state) && job.result) return [step('artifacts',{action:'read',jobId:job.id,path:job.result})];
+    if (job.cleanupUnconfirmed && job.errorArtifact) return [step('artifacts',{action:'read',jobId:job.id,path:job.errorArtifact})];
+    if (job.state === 'failed') return [step('artifacts',job.errorArtifact?{action:'read',jobId:job.id,path:job.errorArtifact}:{action:'list',jobId:job.id})];
+    return [];
+  }
+  summary(job) { return { nextSteps:this.nextSteps(job), id: job.id, label: job.label, state: job.state, createdAt: job.createdAt, finishedAt: job.finishedAt, result: job.result, error: job.error, errorArtifact: job.errorArtifact, diagnosticError: job.diagnosticError, persistenceError: job.persistenceError, evidence: job.evidence, evidenceWarning: job.evidenceWarning, ownership: job.ownership, recordedState: job.recordedState, recovery: job.recovery, cleanupUnconfirmed: job.cleanupUnconfirmed }; }
   async get(id) {
     if (!uuid.test(id || '')) throw new Error('无效任务 ID');
     if (this.records.has(id)) return this.records.get(id);

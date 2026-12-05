@@ -1,0 +1,82 @@
+{
+  "version": "0.6.2",
+  "date": "2026-12-05",
+  "tests": {
+    "passed": 165,
+    "failed": 0
+  },
+  "syntax": "passed",
+  "fullInstall": {
+    "passed": true,
+    "mode": "full-install",
+    "protocol": {
+      "version": "0.6.2",
+      "tools": 20
+    },
+    "bindings": [
+      {
+        "version": "17.26.3",
+        "integrity": "sha512-7sDPgoqUpTuB4mHi/0+iyQO/M1gE5tB5SWWAm8PYpG3rXatbtSgOupDwst4nvNe+dYE3OPqdUwSAMsnENW79Mw=="
+      },
+      {
+        "version": "17.23.2",
+        "integrity": "sha512-gRCmmTUFdEILyHRN1b66erRoXafwsfWTqXyoBBqkSCFX0Ue7Jhvs/KhA3JO0XrgITNlPd91QAGsFvWzh0mhVgg=="
+      }
+    ],
+    "bindingImports": [
+      {
+        "version": "17.26.3",
+        "status": "verified",
+        "deviceConnected": false
+      },
+      {
+        "version": "17.23.2",
+        "status": "verified",
+        "deviceConnected": false
+      }
+    ],
+    "recipes": {
+      "count": 4,
+      "personalSkillsRequired": false
+    },
+    "frameworkCorrelation": {
+      "status": "passed",
+      "contract": "rn-owned-v2",
+      "edges": 5
+    },
+    "deep": {
+      "fridaBinding": {
+        "status": "verified"
+      },
+      "javaCompiler": {
+        "status": "verified"
+      },
+      "rea": {
+        "status": "verified"
+      }
+    },
+    "cleanup": {
+      "records": 1,
+      "confirmed": true
+    },
+    "reportSha256": "720f1927b123f377c94fc4f5281a8886c880b384b277d1161cec72d1cea5f597"
+  },
+  "apkRecipe": {
+    "passed": true,
+    "tasks": 6,
+    "methodId": "La/b;->a(I)V",
+    "definitionId": "5dcc104b7483e8d2d6febb43d75e429c830056cdc88bff933c67d3ab6fb4fc61",
+    "cleanupConfirmed": true,
+    "report": "output/releases/v0.6.2/apk-recipe/validation.json"
+  },
+  "deviceEvidence": {
+    "index": "process-catalog-agent-20261205.json",
+    "catalogSourceHashesRechecked": true,
+    "newDeviceRunInReleaseCloseout": false
+  },
+  "publication": {
+    "ciTrigger": "release.published only",
+    "npm": "manual by user",
+    "clientPins": "0.6.1 until npm 0.6.2 publication"
+  }
+}

@@ -1,3 +1,4 @@
+import { ownedIdentity } from './fixtures/process-identity.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -12,7 +13,7 @@ test('Compose直接消费状态任务且不会把截断、跨进程或错误脚�
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'reserve-status-correlation-'));
   const c = await createContext({ allowedRoots: [root], workspace: root, disabled: true });
   const scriptId = '11111111-1111-4111-8111-111111111111', sessionId = '22222222-2222-4222-8222-222222222222';
-  const status = () => ({ structuredContent: { operation: 'frida_session_status', parameters: { session_id: sessionId }, normalized_result: { session_id: sessionId, device_id: 'owned', pid: 1234, messages_truncated: false, messages: composeCausalFixture().map(payload => ({ script_id: scriptId, type: 'send', payload })) } } });
+  const status = () => ({ processIdentity:ownedIdentity('owned',1234), structuredContent: { operation: 'frida_session_status', parameters: { session_id: sessionId }, normalized_result: { session_id: sessionId, device_id: 'owned', pid: 1234, messages_truncated: false, messages: composeCausalFixture().map(payload => ({ script_id: scriptId, type: 'send', payload })) } } });
   try {
     for (const variant of ['complete', 'truncated', 'payload_truncated', 'type_truncated', 'description_truncated', 'stack_truncated', 'file_name_truncated', 'wrong-pid', 'script-error', 'duplicate', 'gap']) {
       const value = status(), observation = value.structuredContent.normalized_result;

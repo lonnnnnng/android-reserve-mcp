@@ -1,13 +1,11 @@
+import { withDeadline, aborted } from './deadline.js';
 import fs from 'node:fs/promises';
 import { classifyWebviewRequest, responseTransport, requestTiming } from './webview-network.js';
 import path from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
-import { run, tool, checked } from './process.js';
+import { deviceAdb, readProc, readProcessIdentity, sameProcess, validSerial, validPackage, identityError } from './process-identity.js';
 
-const validSerial = value => { if (!/^[A-Za-z0-9._:-]+$/.test(value || '') || value.startsWith('-')) throw new Error('必须提供有效serial'); };
-const validPackage = value => { if (!/^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$/.test(value || '')) throw new Error('必须提供精确Android包名'); };
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
-const identityError = message => Object.assign(new Error(message), { identityMismatch: true });
 
 export function pageSocket(target, port) {
   if (!/^[A-Za-z0-9_.:-]{1,128}$/.test(target.id || '')) throw new Error('页面targetId无效');
@@ -108,21 +106,13 @@ export class Cdp {
 }
 
 export class WebViews {
-  constructor(adb, workspace) { this.entries = new Map(); this.opening = 0; this.workspace = workspace; this.adb = adb || (async (serial, args, signal) => { const result = checked(await run(await tool('adb'), ['-s', serial, ...args], { signal, timeoutMs: 15000, maxBytes: 1024 * 1024 }), 'WebView ADB'); if (result.truncated) throw new Error('WebView ADB输出超预算'); return result; }); }
+  constructor(adb, workspace) { this.entries = new Map(); this.opening = 0; this.workspace = workspace; this.adb = adb || deviceAdb; }
   async ledger(event, entry, detail) { if (this.workspace) await fs.appendFile(path.join(this.workspace,'webview-forwards.jsonl'), JSON.stringify({ event, id: entry.id, serial: entry.args.serial, port: entry.port, remote: entry.remote, time: new Date().toISOString(), detail })+'\n', { mode: 0o600 }); }
-  async read(serial, file, root, signal) { return (await this.adb(serial, root ? ['shell', `su -c 'cat ${file}'`] : ['shell', 'cat', file], signal)).stdout; }
+  async read(serial, file, root, signal) { return readProc(this.adb, serial, file, root, signal); }
   async owner(args, signal) {
-    validSerial(args.serial); validPackage(args.packageName);
-    if (!Number.isSafeInteger(args.pid) || args.pid < 1) throw new Error('必须明确pid');
-    const generation = async () => { const stat = await this.read(args.serial, `/proc/${args.pid}/stat`, args.rootRead, signal); const start = stat.slice(stat.lastIndexOf(')') + 1).trim().split(/\s+/)[19]; if (!/^\d+$/.test(start || '')) throw new Error('无法验证进程启动代次'); return start; };
-    // long: 包名读取前后都核对启动代次，防止把退出前的包名与PID复用后的启动时间拼成同一身份。
-    const epoch = await generation();
-    const cmdline = (await this.read(args.serial, `/proc/${args.pid}/cmdline`, args.rootRead, signal)).split('\0')[0].trim();
-    if (cmdline !== args.packageName && !cmdline.startsWith(args.packageName + ':')) throw identityError('PID不属于所选包');
-    if (await generation() !== epoch) throw identityError('身份检查期间进程已重启');
-    const boot = (await this.read(args.serial, '/proc/sys/kernel/random/boot_id', args.rootRead, signal)).trim();
-    if (!/^[a-fA-F0-9-]{36}$/.test(boot)) throw new Error('无法验证设备启动代次');
-    return { cmdline, epoch: boot + ':' + epoch };
+    validPackage(args.packageName);
+    const processIdentity = await readProcessIdentity(this.adb, args, signal);
+    return { cmdline: processIdentity.cmdline, epoch: processIdentity.bootId + ':' + processIdentity.starttime, processIdentity };
   }
   async discover(args, signal) {
     validSerial(args.serial); validPackage(args.packageName);
@@ -147,9 +137,12 @@ export class WebViews {
       const unix = await this.read(args.serial, '/proc/net/unix', args.rootRead, signal);
       entry.remote = 'localabstract:webview_devtools_remote_' + args.pid;
       if (!unix.split('\n').some(line => line.trim().endsWith('@webview_devtools_remote_' + args.pid))) throw new Error('所选PID未开放WebView调试socket');
-      const forward = await this.adb(args.serial, ['forward', '--no-rebind', 'tcp:0', entry.remote], signal);
+      aborted(signal);
+      // long: 转发有设备侧副作用，派发后独立收取端口，取消时才能精确撤销本次映射。
+      const forward = await withDeadline(dispatchSignal => this.adb(args.serial, ['forward', '--no-rebind', 'tcp:0', entry.remote], dispatchSignal), {timeoutMs:20000,label:'ADB转发回执'});
       entry.port = Number(forward.stdout.trim()); if (!Number.isSafeInteger(entry.port) || entry.port < 1 || entry.port > 65535) throw new Error('ADB未返回有效转发端口');
       await this.ledger('created',entry);
+      aborted(signal);
       const version = await this.json(entry.port, '/json/version', signal);
       if (version['Android-Package'] && version['Android-Package'] !== args.packageName) throw new Error('CDP报告的Android包名不匹配');
       const targets = await this.json(entry.port, '/json/list', signal);
@@ -161,10 +154,11 @@ export class WebViews {
       const current = await this.owner(args, signal); if (current.epoch !== entry.owner.epoch) throw new Error('进程已重启，拒绝复用PID');
       await entry.cdp.call('Debugger.enable', {}, signal);
       await entry.cdp.call('Network.enable', { maxTotalBufferSize: 4 * 1024 * 1024, maxResourceBufferSize: 1024 * 1024 }, signal);
+      if (!sameProcess((await this.owner(args, signal)).processIdentity, entry.owner.processIdentity)) throw identityError('WebView打开期间进程已重启');
       if (signal?.aborted) throw new Error('WebView打开已取消');
       this.entries.set(entry.id, entry); committed = true;
-      return { sessionId: entry.id, pid: args.pid, processEpoch: entry.owner.epoch, target: { id: selected[0].id, title: selected[0].title, url: selected[0].url }, browser: version.Browser, networkCoverage: 'events-after-network-enable' };
-    } finally { this.opening--; if (!committed) { try { await this.dispose(entry); } catch(error) { this.entries.set(entry.id,entry); const failed=new Error('WebView打开失败且转发清理未确认，请close会话 '+entry.id+': '+error.message);failed.diagnostic={sessionId:entry.id,cleanupRequired:true};throw failed; } } }
+      return { sessionId: entry.id, serial: args.serial, processIdentity: entry.owner.processIdentity, pid: args.pid, processEpoch: entry.owner.epoch, target: { id: selected[0].id, title: selected[0].title, url: selected[0].url }, browser: version.Browser, networkCoverage: 'events-after-network-enable' };
+    } finally { this.opening--; if (!committed) { try { await this.dispose(entry); } catch(error) { this.entries.set(entry.id,entry); const failed=new Error('WebView打开失败且转发清理未确认，请close会话 '+entry.id+': '+error.message);failed.diagnostic={sessionId:entry.id,cleanupRequired:true,cleanupUnconfirmed:true,nextSteps:[{tool:'webview',arguments:{action:'close',sessionId:entry.id}}]};throw failed; } } }
   }
   async dispose(entry) {
     entry.cdp?.close();
@@ -176,7 +170,7 @@ export class WebViews {
   }
   async use(id, signal) {
     const entry = this.entries.get(id); if (!entry) throw new Error('WebView sessionId不属于本服务');
-    try { if ((await this.owner(entry.args, signal)).epoch !== entry.owner.epoch) throw identityError('WebView进程已重启'); }
+    try { if (!sameProcess((await this.owner(entry.args, signal)).processIdentity, entry.owner.processIdentity)) throw identityError('WebView进程已重启'); }
     // long: 取消单个读取或暂时ADB故障不等于目标身份改变，不能因此销毁其他任务正在使用的会话。
     catch (error) { if (error.identityMismatch) await this.close(id); throw error; }
     return entry;
@@ -190,7 +184,7 @@ export async function webview(context, args) {
     if (args.action === 'open') return context.webviews.open(args, signal);
     if (args.action === 'close') { if (!args.sessionId) throw new Error('close必须明确sessionId'); await context.webviews.close(args.sessionId); return { closed: true }; }
     const entry = await context.webviews.use(args.sessionId, signal), cdp = entry.cdp;
-    const scope = { sessionId: args.sessionId, processEpoch: entry.owner.epoch, serial: entry.args.serial, pid: entry.args.pid, capturedAt: new Date().toISOString() };
+    const scope = { processIdentity: entry.owner.processIdentity, sessionId: args.sessionId, processEpoch: entry.owner.epoch, serial: entry.args.serial, pid: entry.args.pid, capturedAt: new Date().toISOString() };
     if (args.action === 'scripts') return { ...scope, scripts: [...cdp.scripts.values()], partial: cdp.partial };
     if (args.action === 'network') {
       const requests = [...cdp.requests.values()].map(row => ({ ...cdp.snapshotRequest(row), ...(row.initiator ? { initiator: { ...row.initiator, frames: row.initiator.frames.map(frame => ({ ...frame, scriptObserved: cdp.scripts.has(frame.scriptId) })) } } : {}) }));
@@ -218,6 +212,7 @@ export async function webview(context, args) {
       await context.webviews.use(args.sessionId, signal);
       bytes = Buffer.from(result.body, result.base64Encoded ? 'base64' : 'utf8'); kind = 'body';
     } else throw new Error('未知WebView操作');
+    await context.webviews.use(args.sessionId, signal);
     if (bytes.length > 2 * 1024 * 1024) throw new Error('WebView产物超过2MiB');
     const artifact = 'captured.' + kind; await fs.writeFile(path.join(dir, artifact), bytes);
     return { artifact, bytes: bytes.length, sha256: digest(bytes), kind, metadata, ...scope, partial: cdp.partial };

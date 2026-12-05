@@ -57,7 +57,7 @@ try {
   await client.connect(transport);
   await adb(['shell', 'am', 'start', '-W', '-n', packageName + '/.MainActivity']);
   const pid = Number((await adb(['shell', 'pidof', packageName])).stdout.trim()); assert.ok(pid > 0 && Number.isSafeInteger(pid));
-  let sessionId = unpack(await complete({ action: 'attach', deviceId: serial, pid })).session_id;
+  let sessionId = unpack(await complete({ action: 'attach', rootRead: process.env.ANDROID_RESERVE_ROOT_READ === '1', deviceId: serial, pid })).session_id;
   const methods = await complete({ action: 'java-methods', sessionId, className, methodName: 'compute' });
   await until(sessionId, list => list.some(e => e.event === 'java-methods' && e.overloads.some(o => o.argumentTypes.join(',') === 'int,int')));
   await complete({ action: 'unload', sessionId, scriptId: scriptId(methods) });
@@ -72,7 +72,7 @@ try {
   await complete({ action: 'unload', sessionId, scriptId: scriptId(throwing) });
   await complete({ action: 'close', sessionId });
   await adb(['shell', 'am', 'force-stop', packageName]);
-  sessionId = unpack(await complete({ action: 'spawn', deviceId: serial, packageName })).session_id;
+  sessionId = unpack(await complete({ action: 'spawn', rootRead: process.env.ANDROID_RESERVE_ROOT_READ === '1', deviceId: serial, packageName })).session_id;
   await complete({ ...trace, sessionId }); await complete({ action: 'resume', sessionId });
   await until(sessionId, rows => rows.some(e => e.event === 'native-call' && e.javaInvocationId && e.returnValue.int32 === 9));
   await complete({ action: 'close', sessionId });

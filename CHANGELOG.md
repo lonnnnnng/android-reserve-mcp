@@ -1,5 +1,14 @@
 # 变更记录
 
+## 0.6.2 — 2026-12-05
+
+- OpenCode/Pi升级到已发布0.6.1；当前源码增加跨Frida/WebView/logcat的共享进程身份和代次拒绝，历史RN缓冲日志缺归属时partial。
+- 修复副作用取消丢失回包、已确认卸载占位和结果提交期间取消边界。
+- 新增自有Catalog Release源码、真实HTTP错误/重试流程、APK/mapping/source清单和POCO验收脚本，区分直接证据与跨桥候选。
+- guidance新增四种内置recipe，任务及分页返回nextSteps；文本无损UTF-8分页，二进制显式base64。
+- 取消后脚本/转发回滚失败保留cleanupUnconfirmed与可执行清理入口；APK提取返回可复用路径，产物/DEX摘要提供报告续读步骤。
+- 发布、验证与兼容变化见docs/RELEASE-062-20261205.md；npm由用户手动推送。
+
 ## 0.6.1 — 2026-12-05
 
 - WebView用sourceJobs按角色直接读取采集任务；RN固定PID/tag的logcat任务通过operationId关联，KMP状态任务输出独立的订单与continuation对象关系。

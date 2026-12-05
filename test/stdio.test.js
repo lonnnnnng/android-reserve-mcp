@@ -37,6 +37,9 @@ test('真实 stdio 握手、分组工具、APK/Manifest任务、分页及错误�
       const result = await client.callTool({ name, arguments: args });
       return { ...JSON.parse(result.content[0].text), isError: result.isError };
     };
+    const recipes = await call('guidance', {action:'recipes'});
+    assert.equal(recipes.recipes.length,4);
+    const recipe = await call(recipes.nextSteps[0].tool,recipes.nextSteps[0].arguments);assert.equal(recipe.id,'apk-triage');
     const doctor = await call('doctor', {}); assert.equal(doctor.rea.started, false);
     assert.equal(doctor.analysisDependencies.bundletool.validation,'path-only');assert.equal(doctor.analysisDependencies.kotlin.length,2);
     const wait = async id => {
@@ -56,7 +59,8 @@ test('真实 stdio 握手、分组工具、APK/Manifest任务、分页及错误�
     const correlated = JSON.parse((await call('artifacts', { action: 'read', jobId: correlation.id, path: 'result.json' })).text);
     assert.equal(correlated.status, 'passed'); assert.equal(correlated.chain.length, 5);
     const inspect = await call('apk', { action: 'inspect', path: apk });
-    assert.equal((await wait(inspect.id)).state, 'succeeded');
+    const terminal = await wait(inspect.id); assert.equal(terminal.state, 'succeeded');
+    const next = terminal.nextSteps[0], followed = await call(next.tool,next.arguments);assert.ok(JSON.parse(followed.text).abis.includes('arm64-v8a'));
     const read = await call('artifacts', { action: 'read', jobId: inspect.id, path: 'result.json', limit: 4000 });
     assert.equal(JSON.parse(read.text).abis[0], 'arm64-v8a');
     const manifest = await call('apk', { action: 'manifest', path: xml });

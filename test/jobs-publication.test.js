@@ -124,3 +124,9 @@ test('同步排队取消与close等待同一提交，owner账本失败仍返回�
   t.mock.method(fs,'writeFile',async(file,...args)=>{if(file===another.ownerFile)throw new Error('owner disk failure');return write.call(fs,file,...args);});
   const report=await another.close();assert.equal(report.closed,false);assert.match(report.warning,/owner disk failure/);
 });
+
+test('操作返回后写产物期间的新取消保留资源结果与续读入口',async t=>{
+ const {jobs}=await fixture(),original=fs.writeFile;let canceled=false;
+ t.mock.method(fs,'writeFile',async(file,...args)=>{if(String(file).endsWith('/result.json')){canceled=true;for(const controller of jobs.running.values())controller.abort();}return original(file,...args);});
+ try{const initial=await jobs.start('committed resource',async()=>({sessionId:'owned'})),job=await waitForJob(jobs,initial);assert.ok(canceled);assert.equal(job.state,'succeeded');assert.equal(jobs.summary(job).nextSteps[0].arguments.path,'result.json');}finally{await jobs.close();}
+});

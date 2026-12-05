@@ -1,0 +1,340 @@
+{
+  "date": "2026-12-05",
+  "scope": "unreleased after npm 0.6.1",
+  "clients": {
+    "npm": "0.6.1",
+    "opencode": "connected, exact npx prefix version verified",
+    "pi": "codemode SDK -> pi-mcp-adapter 7.0.1 -> published MCP doctor; no model used",
+    "configBackup": true
+  },
+  "checks": {
+    "tests": {
+      "passed": 162,
+      "failed": 0
+    },
+    "syntax": "passed",
+    "pack": "passed",
+    "installedTarballProtocol": {
+      "passed": true,
+      "checks": {
+        "protocol": {
+          "version": "0.6.1",
+          "tools": 20
+        },
+        "recipes": {
+          "count": 4,
+          "personalSkillsRequired": false
+        },
+        "frameworkCorrelation": {
+          "status": "passed",
+          "contract": "rn-owned-v2",
+          "edges": 5
+        },
+        "cleanup": {
+          "records": 1,
+          "confirmed": true
+        }
+      }
+    },
+    "pausedSpawn": {
+      "passed": true,
+      "cleanupConfirmed": true
+    }
+  },
+  "business": {
+    "passed": true,
+    "serial": "31936bb6",
+    "pid": 24128,
+    "processIdentity": {
+      "serial": "31936bb6",
+      "pid": 24128,
+      "bootId": "ef8ec188-1e98-407f-8b70-38071d83c8ac",
+      "starttime": "25787278",
+      "packageName": "dev.androidreserve.catalog",
+      "cmdline": "dev.androidreserve.catalog"
+    },
+    "mappingId": "f88b3ce49486ced594d3d448849ba3f23e50837ddc360f160d5ef516c339fa2c",
+    "markers": [
+      {
+        "backend": "dex",
+        "compilation-mode": "release",
+        "has-checksums": false,
+        "min-api": 24,
+        "pg-map-id": "f88b3ce49486ced594d3d448849ba3f23e50837ddc360f160d5ef516c339fa2c",
+        "r8-mode": "full",
+        "version": "8.13.17"
+      }
+    ],
+    "sourceJobId": "b365efaa-e5f6-43ec-9e52-eb7769abbf8d",
+    "networkJobId": "16dbdb9b-c345-4f5c-a7ac-ac0446b4cecc",
+    "logcatJobId": "531e4b7e-666a-4b7a-8e80-52f471f2e9a9",
+    "fridaJobId": "7253fe7f-4569-429e-a9fb-fcad69472a38",
+    "scriptId": "927fee7c-39f2-4f8b-8622-ea31b4a14574",
+    "selectors": [
+      {
+        "id": "selectProduct",
+        "className": "a.b",
+        "methodName": "a",
+        "argumentTypes": [
+          "int"
+        ],
+        "returnType": "void",
+        "captureReceiver": true
+      },
+      {
+        "id": "updateInventory",
+        "className": "a.b",
+        "methodName": "b",
+        "argumentTypes": [
+          "int",
+          "int"
+        ],
+        "returnType": "void",
+        "captureReceiver": true
+      }
+    ],
+    "bodies": [
+      {
+        "requestId": "24161.5",
+        "serverRequestId": "7b272d52-6136-4b33-9d0b-be69459ae2ed",
+        "jobId": "10ca7c56-5689-41a2-b624-ff281547b98e",
+        "sha256": "50ff6d29e633954e344a3fedde9c83ca42d3c7a0ad6f147b2b96b255b3b19f84",
+        "status": 200
+      },
+      {
+        "requestId": "24161.6",
+        "serverRequestId": "def861e8-4af0-4ea4-b726-f66d638a72e8",
+        "jobId": "579c5a1f-aeac-4930-bcf4-8c6df81d63cf",
+        "sha256": "7e32c0b012ae10e4b361869ecae197fac9827665b9d5719b217e813e579a09d9",
+        "status": 200
+      },
+      {
+        "requestId": "24161.7",
+        "serverRequestId": "d8f46bd9-80aa-42a5-a5f9-65ddcf055f9f",
+        "jobId": "b5710a82-f5d2-4fa1-af86-a58509f25043",
+        "sha256": "51914484cddcdfd80e3873df6aaca46ece795e90dbef0bf81f83a1fd669be587",
+        "status": 503
+      },
+      {
+        "requestId": "24161.8",
+        "serverRequestId": "e4ecf23f-7c5b-4927-bfa7-9e037997b804",
+        "jobId": "20b757dc-93da-48ae-9f10-e3374d001da7",
+        "sha256": "a1c0aec1fe7b038c5de5105c15dc709f20abecdf8c66fc45bb1ff6f050ff8a3d",
+        "status": 200
+      }
+    ],
+    "snapshots": [
+      {
+        "name": "home",
+        "jobId": "89babaa6-fe81-4392-8fc7-9f3c28e0e2ac",
+        "sha256": "2d5a55d083e8a4a2307bd6d52dd6a911fc18d125921ddfdbd7ad9ac354548f44",
+        "processIdentity": {
+          "serial": "31936bb6",
+          "pid": 24128,
+          "bootId": "ef8ec188-1e98-407f-8b70-38071d83c8ac",
+          "starttime": "25787278",
+          "packageName": "dev.androidreserve.catalog",
+          "cmdline": "dev.androidreserve.catalog"
+        }
+      },
+      {
+        "name": "list",
+        "jobId": "2afd88ec-56f9-445b-b680-4a92fafabc08",
+        "sha256": "6070e77ba4b429b78ebe85e94beb568457fa52b670740d2b2b1fcc2732db7b5a",
+        "processIdentity": {
+          "serial": "31936bb6",
+          "pid": 24128,
+          "bootId": "ef8ec188-1e98-407f-8b70-38071d83c8ac",
+          "starttime": "25787278",
+          "packageName": "dev.androidreserve.catalog",
+          "cmdline": "dev.androidreserve.catalog"
+        }
+      },
+      {
+        "name": "detail",
+        "jobId": "99b0db1a-31df-4194-bd31-1c59ebde69d0",
+        "sha256": "6d4763e481019747d1bde03c3110f1f86597f6b73b9adac59b4a308f2201a96b",
+        "processIdentity": {
+          "serial": "31936bb6",
+          "pid": 24128,
+          "bootId": "ef8ec188-1e98-407f-8b70-38071d83c8ac",
+          "starttime": "25787278",
+          "packageName": "dev.androidreserve.catalog",
+          "cmdline": "dev.androidreserve.catalog"
+        }
+      },
+      {
+        "name": "error",
+        "jobId": "e9160159-4916-45d3-8ed0-72bbe1e906e8",
+        "sha256": "3c9f535a6eabcd07c4fa1b12ef52643c09b79dfedf9e7baec1611ed94238ddd9",
+        "processIdentity": {
+          "serial": "31936bb6",
+          "pid": 24128,
+          "bootId": "ef8ec188-1e98-407f-8b70-38071d83c8ac",
+          "starttime": "25787278",
+          "packageName": "dev.androidreserve.catalog",
+          "cmdline": "dev.androidreserve.catalog"
+        }
+      },
+      {
+        "name": "updated",
+        "jobId": "aad67b7b-c282-410d-8e9e-b715813e07e3",
+        "sha256": "7d3f3683c399dfdec8cef7f532a822180a85297243253a7c5406be0c98c3d531",
+        "processIdentity": {
+          "serial": "31936bb6",
+          "pid": 24128,
+          "bootId": "ef8ec188-1e98-407f-8b70-38071d83c8ac",
+          "starttime": "25787278",
+          "packageName": "dev.androidreserve.catalog",
+          "cmdline": "dev.androidreserve.catalog"
+        }
+      },
+      {
+        "name": "back-to-list",
+        "jobId": "360f8d64-7221-4c71-a600-22fe4543035f",
+        "sha256": "6070e77ba4b429b78ebe85e94beb568457fa52b670740d2b2b1fcc2732db7b5a",
+        "processIdentity": {
+          "serial": "31936bb6",
+          "pid": 24128,
+          "bootId": "ef8ec188-1e98-407f-8b70-38071d83c8ac",
+          "starttime": "25787278",
+          "packageName": "dev.androidreserve.catalog",
+          "cmdline": "dev.androidreserve.catalog"
+        }
+      }
+    ],
+    "proven": [
+      "同一设备启动和进程代次内的WebView与Frida采集",
+      "CDP requestId到initiator scriptId及已取源码SHA",
+      "HTTP响应X-Request-ID与服务端日志、响应正文SHA一致",
+      "R8 marker/mapping与DEX runtimeSelector；Java精确调用和正常返回",
+      "同一StockStore receiver对象上的选择/库存写入方法收到参数并正常返回（不认证磁盘持久化）",
+      "真实点击后的列表、详情、503错误、重试成功、库存更新及返回列表快照"
+    ],
+    "candidates": [
+      "JS异步fetch完成到Java桥调用的动态因果：现有记录只有业务字段、源码与独立调用边界，没有跨桥call ID",
+      "HTTP响应到DOM写入的具体异步执行边：正文值与页面一致，不证明任意调度器的动态调用链"
+    ],
+    "limitations": [
+      "自有Release验证App显式开放WebView调试、HTTP明文与限定keep规则",
+      "单POCO、单进程、单DEX业务样本；不是任意第三方生产App验收",
+      "报告由smoke直接校验，尚不是framework.correlate的通用业务合同",
+      "源码可重新构建，但debug签名/工具环境变化不承诺APK字节复现"
+    ]
+  },
+  "build": {
+    "applicationId": "dev.androidreserve.catalog",
+    "version": "1.0",
+    "build": {
+      "agp": "8.13.1",
+      "gradle": "9.5.1",
+      "minify": true,
+      "signing": "local Android debug keystore"
+    },
+    "sources": [
+      {
+        "path": "app/build.gradle.kts",
+        "sha256": "dc89c397c01fd33975d2a45c4015cdadd618f8c821f437ae38ae65b6e6301fc4"
+      },
+      {
+        "path": "app/rules.pro",
+        "sha256": "f8eb2f4b5f2ddfc1180af512e0aa290a13896c8bba3e031af4eba055c8e588b6"
+      },
+      {
+        "path": "app/src/main/AndroidManifest.xml",
+        "sha256": "3479b709c782f9d400bb64a8ff7a642244c9fa322bc3cf3811f4c1b154b0647b"
+      },
+      {
+        "path": "app/src/main/assets/app.js",
+        "sha256": "58c75debc23143a01cd86d764dbd61bfc916978f57f31a804bb2ea90bde943d1"
+      },
+      {
+        "path": "app/src/main/assets/index.html",
+        "sha256": "8891a5d945a6297748817af3c35da0d84ec674bf0e00fb8255d85113e1fe3e69"
+      },
+      {
+        "path": "app/src/main/java/dev/androidreserve/catalog/MainActivity.java",
+        "sha256": "f9382f7cf372e00f27f700a4bbf10eee2e3b4680eec40ee79740059494f17f97"
+      },
+      {
+        "path": "app/src/main/java/dev/androidreserve/catalog/StockStore.java",
+        "sha256": "8fca5a5f2f1d02e182b798349a6f17a46af37f54af14557e49dfc20354835ffc"
+      },
+      {
+        "path": "build.gradle.kts",
+        "sha256": "47fcc1ee9d47734a776ec950333735110374c69440c9883516ae28ec00aeefb3"
+      },
+      {
+        "path": "gradle.properties",
+        "sha256": "526e7d3f92e04315ac105c8e309c5204c286254fb2df9b3bd28147a831e12d66"
+      },
+      {
+        "path": "settings.gradle.kts",
+        "sha256": "5a65842c600cf1ddbf8803e258595e4e159542d03a2a22a177bba1dee3c07df9"
+      }
+    ],
+    "mappingIntegrity": {
+      "algorithm": "SHA-256",
+      "bodyOffset": 302,
+      "declared": "f88b3ce49486ced594d3d448849ba3f23e50837ddc360f160d5ef516c339fa2c",
+      "actual": "f88b3ce49486ced594d3d448849ba3f23e50837ddc360f160d5ef516c339fa2c",
+      "matched": true
+    },
+    "artifacts": [
+      {
+        "path": "app/build/outputs/apk/release/app-release.apk",
+        "bytes": 9374,
+        "sha256": "333be0acdd38ba1ab62e7cb6184ff574310b8b7108b65034a9ff22ca61f4dfa1"
+      },
+      {
+        "path": "app/build/outputs/mapping/release/mapping.txt",
+        "bytes": 1659,
+        "sha256": "1262434c112ce854a187387991a1e2db8cd9816c39291c1ca1a881f5a7adfae4"
+      }
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "output/catalog-device-final-20261205-r4/validation.json",
+      "sha256": "873ed5f76ee6fda15627c42223bdbf1294386b1a8f4d524f9f3a95fddaf8c6a6"
+    },
+    {
+      "path": "output/catalog-business-final-20261205/manifest.json",
+      "sha256": "0c548771f01e18ba9e382bc89330586a201711891ea74dd4654b3cee8b6988dc"
+    },
+    {
+      "path": "output/catalog-spawn-identity-20261205/validation.json",
+      "sha256": "4ba3d526f9aaca76f5ce8d6202c8b9ca0e9337e4a76fc3d388c7ecae597ceb35"
+    },
+    {
+      "path": "output/client-upgrade-061/pi-codemode-sdk.json",
+      "sha256": "6b35915f6255bdd98a2554c122637a65e7c0d599ce3c48aa63134c5b707ace7a"
+    }
+  ],
+  "priorAttempts": [
+    {
+      "path": "output/catalog-device-20261205/validation.json",
+      "outcome": "failed: Frida server stopped; cleanup confirmed"
+    },
+    {
+      "path": "output/catalog-device-20261205-pass/validation.json",
+      "outcome": "failed: foreground field name in harness; cleanup confirmed"
+    },
+    {
+      "path": "output/catalog-device-20261205-round1/validation.json",
+      "outcome": "passed before navigation hardening; superseded source/APK"
+    },
+    {
+      "path": "output/catalog-device-final-20261205/validation.json",
+      "outcome": "failed: UI XML stdout unsupported; cleanup confirmed"
+    },
+    {
+      "path": "output/catalog-device-final-20261205-r2/validation.json",
+      "outcome": "failed: wrong R8 path before device mutation"
+    },
+    {
+      "path": "output/catalog-device-final-20261205-r3/validation.json",
+      "outcome": "passed final APK; r4 adds logcat identity"
+    }
+  ]
+}

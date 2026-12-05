@@ -1,3 +1,4 @@
+import { identityAdb } from './fixtures/process-identity.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -59,8 +60,8 @@ test('长任务区分部分成功、失败和取消，结果持久化', async ()
 test('DEX 使用精确后端函数，Frida 不接受隐式设备和其他客户端会话', async () => {
   const root = await temporary(); const apk = path.join(root, 'fixture.apk'); await fs.writeFile(apk, 'fixture');
   const calls = [];
-  const backend = { call: async (name, args) => { calls.push({ name, args }); return { structuredContent: { session_id: 'ce930f3b-9385-4ea8-b9ec-449d6d3f2aa3' }, content: [] }; }, close: async () => {} };
-  const context = await createContext({ allowedRoots: [root], workspace: path.join(root, 'work'), backend });
+  const backend = { call: async (name, args) => { calls.push({ name, args }); return { structuredContent: { session_id: 'ce930f3b-9385-4ea8-b9ec-449d6d3f2aa3', pid: 123, device_id: 'explicit-device' }, content: [] }; }, close: async () => {} };
+  const context = await createContext({ adb: identityAdb, allowedRoots: [root], workspace: path.join(root, 'work'), backend });
   const job = await dex(context, { action: 'references', path: apk, className: 'demo.Sample', methodName: 'run' });
   await waitFor(context.jobs, job.id);
   assert.equal(calls[0].name, 'trace_android_references');
@@ -79,7 +80,7 @@ test('DEX 使用精确后端函数，Frida 不接受隐式设备和其他客户�
 test('ADB 非 list 操作必须明确 serial；资料按允许列表读取并阻止路径穿越', async () => {
   const root = await temporary(), skill = path.join(root, 'skills/apk-reverse');
   await fs.mkdir(skill, { recursive: true }); await fs.writeFile(path.join(skill, 'SKILL.md'), '---\nname: apk-reverse\ndescription: fixture\n---\nread this only');
-  const context = await createContext({ allowedRoots: [root], workspace: path.join(root, 'work'), skillRoots: [path.join(root, 'skills')] });
+  const context = await createContext({ adb: identityAdb, allowedRoots: [root], workspace: path.join(root, 'work'), skillRoots: [path.join(root, 'skills')] });
   // long: 缺设备在创建任务前拒绝，不允许测试意外向默认手机发出命令。
   await assert.rejects(device(context, { action: 'inspect' }), /serial|adb/);
   assert.equal((await guidance(context, { action: 'list' })).skills[0].name, 'apk-reverse');

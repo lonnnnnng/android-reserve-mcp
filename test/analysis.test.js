@@ -1,3 +1,4 @@
+import { ownedIdentity } from './fixtures/process-identity.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -141,6 +142,7 @@ test('观测脚本的异步错误不能被后端成功信封掩盖，完整诊�
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'android-reserve-script-error-'));
   const context = await createContext({ allowedRoots: [root], workspace: path.join(root, 'work'), backend: { call: async () => ({ structuredContent: { normalized_result: { messages: [{ type: 'error', description: 'fixture-script-error' }] } } }), close: async () => {} } });
   const sessionId = 'ce930f3b-9385-4ea8-b9ec-449d6d3f2aa3'; context.sessions.add(sessionId);
+  context.processIdentity = async () => ownedIdentity();context.sessionIdentities.set(sessionId,{identity:ownedIdentity(),args:{serial:'owned',pid:42}});
   try {
     const failed = await wait(context, await frida(context, { action: 'runtime', sessionId }));
     assert.equal(failed.state, 'failed'); assert.match(failed.error, /fixture-script-error/);

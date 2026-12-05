@@ -40,7 +40,7 @@ function flutterChain(events) {
 const bridgeChainExpected = smokeExpectedMethod !== undefined || smokeReplyHook !== undefined || smokeExpectedRequestArgument !== undefined || smokeExpectedReplyArgument !== undefined || smokeExpectedReplyMessage !== undefined || smokeExpectedReply !== undefined || smokeExpectedError !== undefined;
 try {
   pid = Number((await adb(['shell', 'pidof', packageName])).stdout.trim()); assert.ok(pid > 0);
-  sessionId = normal((await complete({ action: 'attach', deviceId: serial, pid })).value).session_id;
+  sessionId = normal((await complete({ action: 'attach', rootRead: process.env.ANDROID_RESERVE_ROOT_READ === '1', deviceId: serial, pid })).value).session_id;
   const loaded = await complete({ action: 'trace-java-group', sessionId, ...config });
   const scriptId = normal(loaded.value).script_id; traceId = loaded.job.id;
   console.log(JSON.stringify({ readyToDrive: true, serial, packageName, pid, scriptId }));

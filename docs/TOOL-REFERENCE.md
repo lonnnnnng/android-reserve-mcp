@@ -2,6 +2,8 @@
 
 `android-reserve-mcp` 当前向 MCP 客户端暴露 20 个顶层工具。每个顶层工具内部再通过 `action` 选择具体操作；不要把内部 action 数量误认为 MCP 工具数量。
 
+0.6.2新增 processIdentity、recipes、nextSteps 与 base64 读取；迁移边界见[发布说明](RELEASE-062-20261205.md)。
+
 ## 统一调用规则
 
 ### 路径和任务
@@ -41,7 +43,7 @@
 | `rebuild` | `build`、`sign` | apktool 工程重建、zipalign、签名和复验 | unsigned/signed 制品和证书报告 |
 | `jobs` | `list`、`status`、`cancel` | 任务生命周期 | 状态、错误、完成时间和证据摘要 |
 | `artifacts` | `list`、`read` | 任务产物分页读取 | 不越出任务目录 |
-| `guidance` | `list`、`read` | 读取允许的本地 Android 逆向 Skill 和参考资料 | 只读指导文本，不自动执行 |
+| `guidance` | `recipes`、`recipe`、`list`、`read` | 读取允许的本地 Android 逆向 Skill 和参考资料 | 只读指导文本，不自动执行 |
 
 ## 常用工作流
 
@@ -172,3 +174,16 @@ network/body新增共享 `elapsed`、`captureRevision` 和有界 `response.timin
 `framework.correlate(profile="webview",path=<capture.json>)`验证固定`webview-owned-v1`，4MiB总预算、最多100请求/4000消息/2份DOM。只接受固定fixture源码SHA及显式operationId/bridge对象/会话身份；错误、截断、域内乱序和缺阶段保持partial。输入字段、复现与限制见[后续进展](FOLLOWUP-20261205.md)，该profile不在0.6.0发行包中。
 
 任务来源支持及完整参数见[0.6.1交付说明](RELEASE-061-20261205.md)：path、sourceJobId、sourceJobs三选一；所有来源必须属于当前workspace。KMP不是任意协程还原，RN只解析自有固定日志协议。
+
+## 0.6.2：内置流程与安全续读
+
+```json
+{"action":"recipes"}
+{"action":"recipe","recipeId":"java-observe"}
+```
+
+以上调用 guidance。跟随结果的 nextSteps，并用实际结果绑定模板的 $name。artifacts.read 的 encoding 默认为 utf8；二进制正文或 wasm 用 base64。连续读取必须使用返回的 nextOffset，不能假定每页 bytes 等于 limit。
+
+frida.attach/spawn 与 device.logcat 可显式 rootRead:true 读取受保护proc身份。所有采集产物携带 processIdentity；没有身份时不得以PID拼跨工具链。RN缓冲logcat的历史行没有代次证据，降级partial。
+
+artifact.inspect/extract的result.json提供读取inventory.json的nextSteps；extract另返回受任务目录护栏保护的extractedPath。原始dex查询的result.json提供读取dex.json的nextSteps，方法definitionId和methodId取自该报告，不能从摘要猜测。

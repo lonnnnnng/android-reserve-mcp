@@ -1,3 +1,4 @@
+import { sameProcess, validProcessIdentity } from './process-identity.js';
 import { createHash } from 'node:crypto';
 
 export const OWNED_WEBVIEW_SOURCE_SHA256 = 'cb77b5a4f65147af69e66bb04d1174599323665184044bd94f0e85d39379da61';
@@ -18,6 +19,8 @@ export function correlateWebviewCausal(value) {
   if(!['webview-owned-v1','webview-owned-inventory-v1'].includes(value?.contract)||!network||!source||!opened||!observation||!Array.isArray(network.requests)||!Array.isArray(observation.messages)||!Array.isArray(web.domSnapshots)) {fail('capture-structure');return finish();}
   if(network.requests.length>100||observation.messages.length>4000||web.domSnapshots.length!==(inventory?1:2)){fail('capture-budget-or-round-count');return finish();}
   if(web.domSnapshots.some(row=>!row||typeof row!=='object'||!row.capture)){fail('invalid-dom-snapshot');return finish();}
+  if (!validProcessIdentity(opened.processIdentity) || [network, source, ...web.domSnapshots.map(row=>row.capture)].some(row=>!sameProcess(opened.processIdentity,row.processIdentity)) || !sameProcess(opened.processIdentity,frida.status.processIdentity)) fail('cross-tool-process-identity-unverified-or-mismatch');
+  if (validProcessIdentity(opened.processIdentity) && (opened.processEpoch !== opened.processIdentity.bootId + ':' + opened.processIdentity.starttime || opened.pid !== opened.processIdentity.pid || network.serial !== opened.processIdentity.serial)) fail('process-identity-fields-mismatch');
   const sameScope=row=>row?.sessionId===opened.sessionId&&row?.processEpoch===opened.processEpoch&&row?.pid===opened.pid&&row?.serial===network.serial;
   if(!validId(opened.sessionId)||!validId(opened.processEpoch)||!validId(network.serial)||!Number.isSafeInteger(opened.pid)||opened.pid<1||!validId(opened.target?.id)||opened.target.url!==origin+'/')fail('webview-identity');
   if(!sameScope(network)||!sameScope(source)||web.domSnapshots.some(row=>!sameScope(row.capture)))fail('mixed-webview-session');

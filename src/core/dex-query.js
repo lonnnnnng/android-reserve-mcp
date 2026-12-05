@@ -104,7 +104,7 @@ export async function rawDexQuery(context, args) {
     if (selectionIncomplete || prepared.partial) report.resolution = { ...report.resolution, status: 'unknown', reason: 'input-or-selection-incomplete' };
     if (mapping) report.mapping.input = mapping.identity;
     await fs.writeFile(reportFile, serializeDexReport(report));
-    return { report: 'dex.json', kind: 'raw-dex-query', classes: report.classes.length, methods: report.methods.length, references: report.references.length,
+    return { report: 'dex.json', nextSteps: [{tool:'artifacts',arguments:{action:'read',jobId:path.basename(dir),path:'dex.json'}}], kind: 'raw-dex-query', classes: report.classes.length, methods: report.methods.length, references: report.references.length,
       resolution: report.resolution, inputs: report.inputs, mapping: report.mapping, partial: report.partial, sourceArtifact: report.sourceArtifact };
   });
 }

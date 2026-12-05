@@ -1,0 +1,97 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { createHash, randomUUID } from 'node:crypto';
+import { createContext, webview, frida, device, dex, apk as apkTool } from '../src/actions.js';
+import { parseMapping } from '../src/core/mapping.js';
+import { sameProcess } from '../src/core/process-identity.js';
+import { run, checked, tool } from '../src/core/process.js';
+import { completeJob } from './smoke-utils.mjs';
+import { verifyMappingBody } from './r8-mapping-integrity.mjs';
+import { startCatalogServer } from './catalog-server.mjs';
+const [serial,buildArg,destination,r8Jar]=process.argv.slice(2);
+if(serial!=='31936bb6'||!buildArg||!destination||!r8Jar)throw new Error('用法: catalog-device-smoke.mjs 31936bb6 BUILD NEW_DIRECTORY R8_JAR；仅POCO');
+const root=path.resolve(destination),build=path.resolve(buildArg),packageName='dev.androidreserve.catalog',apk=path.join(build,'app/build/outputs/apk/release/app-release.apk'),mappingPath=path.join(build,'app/build/outputs/mapping/release/mapping.txt');
+if(await fs.stat(root).catch(()=>null))throw new Error('保留已有验证目录');await fs.mkdir(root,{recursive:true});
+const context=await createContext({workspace:path.join(root,'work'),allowedRoots:[root,build]}),records=[];
+const complete=(handler,args)=>completeJob(context,handler(context,args),records);
+const adb=async args=>checked(await run(await tool('adb'),['-s',serial,...args],{timeoutMs:30000,maxBytes:2*1024*1024}),'Catalog POCO');
+const normal=value=>value.structuredContent?.normalized_result||value.structuredContent;
+const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+let server,reverse=false,started=false,sessionId,webSession,pid,report={passed:false};
+try{
+ assert.equal((await adb(['shell','getprop','ro.product.model'])).stdout.trim(),'POCO F2 Pro');
+ const manifest=JSON.parse(await fs.readFile(path.join(build,'manifest.json')));
+ for(const row of [...manifest.sources,...manifest.artifacts])assert.equal(sha(await fs.readFile(path.join(build,row.path))),row.sha256);
+ const mappingBytes=await fs.readFile(mappingPath),mapping=parseMapping(mappingBytes.toString('utf8'));verifyMappingBody(mappingBytes);
+ const marker=checked(await run(await tool('java'),['-cp',path.resolve(r8Jar),'com.android.tools.r8.ExtractMarker',apk]),'Catalog R8 marker');
+ const markers=[...marker.stdout.matchAll(/~~R8(\{[^\n]*\})/g)].map(match=>JSON.parse(match[1]));assert.ok(mapping.metadata.mapId&&markers.length&&markers.every(row=>row['pg-map-id']===mapping.metadata.mapId));
+ await complete(apkTool,{action:'signature',path:apk});
+ const methodsJob=await complete(dex,{action:'class',path:apk,mappingPath,className:mapping.aliases.get('dev.androidreserve.catalog.StockStore')}),methods=JSON.parse(await fs.readFile(path.join(methodsJob.job.dir,methodsJob.value.report))).methods;
+ const hooks=['selectProduct','updateInventory'].map(id=>{const row=methods.find(m=>m.mapping?.originalMethodName===id);assert.ok(row);return{id,...row.runtimeSelector,captureReceiver:true};});
+ assert.ok(hooks.every(h=>h.className!=='dev.androidreserve.catalog.StockStore'));
+ await fs.writeFile(path.join(root,'trace-config.json'),JSON.stringify({javaHooks:hooks},null,2));
+ server=await startCatalogServer(path.join(build,'app/src/main/assets'));
+ const mappings=(await adb(['reverse','--list'])).stdout;assert.ok(!mappings.split('\n').some(line=>line.split(/\s+/).includes('tcp:18765')),'不覆盖已有reverse');
+ await adb(['reverse','--no-rebind','tcp:18765','tcp:18765']);reverse=true;
+ await adb(['install','-r','--no-incremental',apk]);await adb(['shell','am','force-stop',packageName]);started=true;await adb(['shell','am','start','-W','-n',packageName+'/.MainActivity']);
+ pid=Number((await adb(['shell','pidof',packageName])).stdout.trim());assert.ok(pid>0);
+ const opened=await complete(webview,{action:'open',serial,packageName,pid,rootRead:true});webSession=opened.value.sessionId;
+ const scripts=await complete(webview,{action:'scripts',sessionId:webSession}),main=scripts.value.scripts.find(row=>row.url==='http://127.0.0.1:18765/app.js');assert.ok(main);
+ const source=await complete(webview,{action:'source',sessionId:webSession,scriptId:main.scriptId});assert.equal(source.value.sha256,sha(await fs.readFile(path.join(build,'app/src/main/assets/app.js'))));
+ const attached=await complete(frida,{action:'attach',deviceId:serial,pid,rootRead:true});sessionId=normal(attached.value).session_id;assert.ok(sameProcess(attached.value.processIdentity,opened.value.processIdentity));
+ const traced=await complete(frida,{action:'trace-java-group',sessionId,javaHooks:hooks,maxEvents:24}),scriptId=normal(traced.value).script_id;
+ let status;
+ for(let i=0;i<30;i++){status=await complete(frida,{action:'status',sessionId});if(normal(status.value).messages.some(m=>m.script_id===scriptId&&m.payload?.event==='java-group-ready'))break;await new Promise(r=>setTimeout(r,200));}
+ assert.ok(normal(status.value).messages.some(m=>m.script_id===scriptId&&m.payload?.event==='java-group-ready'));
+ const entry=context.webviews.entries.get(webSession),snapshots=[];
+ async function tap(selector){
+  const front=(await adb(['shell','dumpsys','activity','activities'])).stdout;assert.ok(front.split('\n').some(line=>/(?:topResumedActivity=|mResumedActivity:|ResumedActivity:)/.test(line)&&line.includes(packageName+'/')));
+  const remote='/data/local/tmp/reserve-catalog-'+randomUUID()+'.xml';let xml;
+  try{await adb(['shell','uiautomator','dump',remote]);xml=(await adb(['shell','cat',remote])).stdout;}finally{await adb(['shell','rm',remote]);}
+  assert.ok(xml.startsWith('<?xml'));
+  const nodes=[...xml.matchAll(/<node\b[^>]*>/g)].map(m=>Object.fromEntries([...m[0].matchAll(/([\w-]+)="([^"]*)"/g)].map(a=>[a[1],a[2]])));
+  const boxes=[...new Set(nodes.filter(n=>n.class==='android.webkit.WebView').map(n=>n.bounds))];assert.equal(boxes.length,1);const bounds=boxes[0].match(/\[(\d+),(\d+)\]\[(\d+),(\d+)\]/);
+  const doc=await entry.cdp.call('DOM.getDocument',{depth:0}),button=await entry.cdp.call('DOM.querySelector',{nodeId:doc.root.nodeId,selector});assert.ok(button.nodeId);
+  const {model}=await entry.cdp.call('DOM.getBoxModel',{nodeId:button.nodeId}),{cssLayoutViewport:viewport}=await entry.cdp.call('Page.getLayoutMetrics'),q=model.border,scale=(+bounds[3]- +bounds[1])/viewport.clientWidth;
+  const x=Math.round(+bounds[1]+((q[0]+q[2]+q[4]+q[6])/4-viewport.pageX)*scale),y=Math.round(+bounds[2]+80+((q[1]+q[3]+q[5]+q[7])/4-viewport.pageY)*scale);
+  assert.ok(x>+bounds[1]&&x<+bounds[3]&&y>+bounds[2]&&y<+bounds[4]);await adb(['shell','input','tap',String(x),String(y)]);
+ }
+ async function snapshot(name,expected){
+  let dom,html;
+  for(let i=0;i<40;i++){dom=await complete(webview,{action:'dom',sessionId:webSession});html=await fs.readFile(path.join(dom.job.dir,dom.value.artifact),'utf8');if(html.includes(expected))break;await new Promise(r=>setTimeout(r,150));}
+  assert.ok(html.includes(expected),name+': '+html);
+  const shot=await adb(['shell','screencap -p | base64']);await fs.writeFile(path.join(root,name+'.png'),Buffer.from(shot.stdout.replace(/\s/g,''),'base64'));
+  snapshots.push({name,jobId:dom.job.id,sha256:dom.value.sha256,processIdentity:dom.value.processIdentity});
+ }
+ await snapshot('home','浏览商品');await tap('#load');await snapshot('list','查看详情');await tap('#product-41');await snapshot('detail','库存待查询');await tap('#inventory');await snapshot('error','库存服务暂时不可用');await tap('#inventory');await snapshot('updated','可售库存：7 件');
+ const network=await complete(webview,{action:'network',sessionId:webSession});status=await complete(frida,{action:'status',sessionId});
+ assert.ok(sameProcess(network.value.processIdentity,status.value.processIdentity));
+ const logs=await complete(device,{action:'logcat',serial,pid,packageName,rootRead:true,limit:50});assert.ok(sameProcess(logs.value.processIdentity,status.value.processIdentity));assert.equal(logs.value.logOwnership,'unverified-buffer');
+ const rows=network.value.requests.filter(row=>new URL(row.url).pathname.startsWith('/api/'));assert.equal(rows.length,4);assert.deepEqual(rows.map(row=>row.response.status),[200,200,503,200]);
+ const bodies=[];
+ for(const row of rows){
+  assert.ok(row.finished&&!row.failure);assert.ok(row.initiator.frames.some(frame=>frame.scriptId===main.scriptId&&frame.scriptObserved));
+  const body=await complete(webview,{action:'body',sessionId:webSession,requestId:row.requestId});
+  const requestId=Object.entries(row.response.headers).find(([key])=>key.toLowerCase()==='x-request-id')?.[1],serverRecord=server.requests.find(record=>record.requestId===requestId);assert.ok(serverRecord);assert.equal(serverRecord.status,row.response.status);assert.equal(body.value.sha256,serverRecord.bodySha256);
+  bodies.push({requestId:row.requestId,serverRequestId:requestId,jobId:body.job.id,sha256:body.value.sha256,status:row.response.status});
+ }
+ const events=normal(status.value).messages.filter(m=>m.script_id===scriptId).map(m=>m.payload),enters=events.filter(e=>e.event==='java-enter');
+ assert.deepEqual(enters.map(e=>[e.hookId,e.arguments.map(a=>a.value)]),[['selectProduct',[41]],['updateInventory',[41,7]]]);
+ for(const enter of enters)assert.ok(events.some(e=>e.event==='java-exit'&&e.invocationId===enter.invocationId&&e.outcome==='return'));
+ assert.equal(enters[0].receiverIdentity.objectId,enters[1].receiverIdentity.objectId);
+ await tap('#back');await snapshot('back-to-list','查看详情');
+ report={passed:true,serial,pid,processIdentity:opened.value.processIdentity,manifest,mappingId:mapping.metadata.mapId,markers,sourceJobId:source.job.id,networkJobId:network.job.id,logcatJobId:logs.job.id,fridaJobId:status.job.id,scriptId,selectors:hooks,bodies,snapshots,
+  proven:['同一设备启动和进程代次内的WebView与Frida采集','CDP requestId到initiator scriptId及已取源码SHA','HTTP响应X-Request-ID与服务端日志、响应正文SHA一致','R8 marker/mapping与DEX runtimeSelector；Java精确调用和正常返回','同一StockStore receiver对象上的选择/库存写入方法收到参数并正常返回（不认证磁盘持久化）','真实点击后的列表、详情、503错误、重试成功、库存更新及返回列表快照'],
+  candidates:['JS异步fetch完成到Java桥调用的动态因果：现有记录只有业务字段、源码与独立调用边界，没有跨桥call ID','HTTP响应到DOM写入的具体异步执行边：正文值与页面一致，不证明任意调度器的动态调用链'],limitations:['自有Release验证App显式开放WebView调试、HTTP明文与限定keep规则','单POCO、单进程、单DEX业务样本；不是任意第三方生产App验收','报告由smoke直接校验，尚不是framework.correlate的通用业务合同','源码可重新构建，但debug签名/工具环境变化不承诺APK字节复现'],records};
+}catch(error){report.error=String(error.stack||error);throw error;}
+finally{
+ const cleanupErrors=[];
+ const attempt=async(name,operation)=>{try{return await operation();}catch(error){cleanupErrors.push({name,error:String(error)});}};
+ report.cleanup=await attempt('MCP cleanup',()=>context.close());
+ if(server){report.serverRequests=server.requests;await attempt('HTTP close',()=>server.close());}
+ if(reverse)await attempt('reverse removal',async()=>{const list=(await adb(['reverse','--list'])).stdout;if(list.split('\n').some(line=>line.trim().endsWith('tcp:18765 tcp:18765')))await adb(['reverse','--remove','tcp:18765']);else throw new Error('reverse映射归属未确认');});
+ if(started)await attempt('fixture stop',()=>adb(['shell','am','force-stop',packageName]));
+ report.cleanupErrors=cleanupErrors;report.passed&&=!!report.cleanup?.closed&&!cleanupErrors.length;
+ await fs.writeFile(path.join(root,'validation.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({passed:report.passed,error:report.error,root}));if(!report.passed)process.exitCode=1;
+}

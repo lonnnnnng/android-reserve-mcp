@@ -58,6 +58,11 @@ try{
   if(tools.tools.length!==20)throw new Error(`发行包MCP工具数量错误：${tools.tools.length}`);
   if(client.getServerVersion().version!==VERSION)throw new Error('发行包stdio版本与源码版本不一致');
   report.checks.protocol={version:VERSION,tools:tools.tools.length};
+  const recipesResponse=await client.callTool({name:'guidance',arguments:{action:'recipes'}});
+  const recipes=JSON.parse(recipesResponse.content[0].text);if(recipesResponse.isError||recipes.recipes.length!==4)throw new Error('发行包内置工作流缺失');
+  const follow=recipes.nextSteps[0],recipeResponse=await client.callTool({name:follow.tool,arguments:follow.arguments});
+  if(recipeResponse.isError||JSON.parse(recipeResponse.content[0].text).id!=='apk-triage')throw new Error('发行包工作流nextSteps不可执行');
+  report.checks.recipes={count:recipes.recipes.length,personalSkillsRequired:false};
   const doctor=await client.callTool({name:'doctor',arguments:{}});
   if(doctor.isError)throw new Error('发行包doctor调用失败：'+JSON.stringify(doctor.content));
   const payload=doctor.structuredContent||JSON.parse(doctor.content[0].text);

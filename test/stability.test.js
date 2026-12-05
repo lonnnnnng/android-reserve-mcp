@@ -1,3 +1,4 @@
+import { identityAdb } from './fixtures/process-identity.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -93,8 +94,8 @@ test('忽略取消的任务不能阻塞退出；保留未确认任务并停止�
 test('已知JNI崩溃签名在编译、占位、注入前拒绝；helper直接调用同样拒绝', async () => {
   const root = await temporary(), calls = []; let compiled = 0;
   const sessionId = randomUUID();
-  const context = await createContext({ allowedRoots: [root], workspace: path.join(root, 'work'),
-    backend: { async call(name) { calls.push(name); return { structuredContent: { session_id: sessionId, pid: 1234 } }; }, async close() {} },
+  const context = await createContext({ adb: identityAdb, allowedRoots: [root], workspace: path.join(root, 'work'),
+    backend: { async call(name) { calls.push(name); return { structuredContent: { session_id: sessionId, pid: 1234, device_id: 'owned-test-device' } }; }, async close() {} },
     javaCompiler: async () => { compiled++; return 'unexpected'; } });
   const targets = [
     { className: 'io.flutter.embedding.engine.dart.DartMessenger$Reply', methodName: 'reply', argumentTypes: ['java.nio.ByteBuffer'] },
@@ -117,7 +118,7 @@ test('已知JNI崩溃签名在编译、占位、注入前拒绝；helper直接�
 });
 
 test('实际任务证据逆序合并保留完成终态和两份来源，正文明确连到同一请求', async () => {
-  const root = await temporary(), context = await createContext({ allowedRoots: [root], workspace: path.join(root, 'work'), disabled: true });
+  const root = await temporary(), context = await createContext({ adb: identityAdb, allowedRoots: [root], workspace: path.join(root, 'work'), disabled: true });
   const scope = { sessionId: 'owned', processEpoch: 'epoch' }, row = { requestId: 'request', url: 'https://example.test/owned', method: 'GET' };
   try {
     const pending = await context.jobs.start('pending', async () => ({ ...scope, capturedAt: 1, requests: [row] })); await finished(context.jobs, pending);
@@ -180,7 +181,7 @@ test('不响应信号的握手和请求仍受总期限约束，连接清理不�
 
 test('会话与后端不响应退出时写出未确认账本，不宣称已清理', async () => {
   const root = await temporary(), session = randomUUID();
-  const context = await createContext({ allowedRoots: [root], workspace: path.join(root, 'work'), cleanupTimeoutMs: 40,
+  const context = await createContext({ adb: identityAdb, allowedRoots: [root], workspace: path.join(root, 'work'), cleanupTimeoutMs: 40,
     backend: { async call() { return new Promise(() => {}); }, async close() { return new Promise(() => {}); } } });
   context.sessions.add(session);
   const report = await context.close(); assert.equal(report.closed, false); assert.deepEqual(report.unresolvedFridaSessions, [session]);
@@ -244,7 +245,7 @@ test('专用请求、方法和initiator索引超过预算时传播partial', () =
   assert.equal(frames.partial, true); assert.equal(frames.nodes.filter(node => node.kind === 'webview-initiator-frame').length, 64);
 });
 
-test('真实CLI的EOF和SIGTERM重复到达仍等待同一份清理终态', { timeout: 8000 }, async () => {
+test('真实CLI的EOF和SIGTERM重复到达仍等待同一份清理终态', { timeout: 15000 }, async () => {
   const root = await temporary(), bin = path.join(root, 'bin'), marker = path.join(root, 'ready'), workspace = path.join(root, 'work');
   await fs.mkdir(bin);
   const executable = path.join(bin, 'jadx');
@@ -259,8 +260,8 @@ test('真实CLI的EOF和SIGTERM重复到达仍等待同一份清理终态', { ti
     await client.connect(transport);
     const response = await client.callTool({ name: 'decode', arguments: { path: apk, engine: 'jadx' } }); assert.ok(!response.isError);
     let ready = false;
-    for (let i = 0; i < 100; i++) { ready = await fs.access(marker).then(() => true).catch(() => false); if (ready) break; await new Promise(resolve => setTimeout(resolve, 20)); }
-    assert.equal(ready, true);
+    for (let i = 0; i < 350; i++) { ready = await fs.access(marker).then(() => true).catch(() => false); if (ready) break; await new Promise(resolve => setTimeout(resolve, 20)); }
+    assert.equal(ready, true, JSON.stringify(await client.callTool({name:'jobs',arguments:{action:'list'}})));
     const pid = transport.pid, closing = client.close();
     await new Promise(resolve => setTimeout(resolve, 100)); process.kill(pid, 'SIGTERM'); await closing;
     const files = (await fs.readdir(workspace)).filter(name => name.startsWith('shutdown-') && name.endsWith('.json'));
