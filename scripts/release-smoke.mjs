@@ -62,6 +62,24 @@ try{
   if(doctor.isError)throw new Error('发行包doctor调用失败：'+JSON.stringify(doctor.content));
   const payload=doctor.structuredContent||JSON.parse(doctor.content[0].text);
   if(payload.rea.started!==false)throw new Error('基础doctor意外启动REA');
+  // long: 新关联入口必须从实际安装包执行，源码目录测试不能发现npm白名单遗漏。
+  const capture=path.join(temporary,'owned-rn-events.json');
+  const events=['jsi-call','native-marker','native-echo','fabric-event','fabric-ack','render-commit'].map((stage,index)=>({stage,sequence:index+1,captureId:'tarball-owned-capture',pid:42,operationId:'rn-operation-123',...(stage==='native-marker'?{marker:'RN_NATIVE_MARKER:rn-operation-123'}:{}),...(stage==='fabric-event'?{viewId:7}:{}),...(stage==='render-commit'?{commitSequence:1}:{})}));
+  await fs.writeFile(capture,JSON.stringify({events}));
+  const correlation=await client.callTool({name:'framework',arguments:{action:'correlate',profile:'react-native',path:capture}});
+  const startedCorrelation=JSON.parse(correlation.content[0].text);
+  if(correlation.isError||!startedCorrelation.id)throw new Error('发行包关联入口不可用');
+  let correlatedJob;
+  const correlationDeadline=Date.now()+10000;
+  do {
+    correlatedJob=JSON.parse((await client.callTool({name:'jobs',arguments:{action:'status',jobId:startedCorrelation.id}})).content[0].text);
+    if(!['running','queued'].includes(correlatedJob.state))break;
+    await new Promise(resolve=>setTimeout(resolve,30));
+  } while(Date.now()<correlationDeadline);
+  if(correlatedJob.state!=='succeeded')throw new Error('发行包关联回归失败: '+JSON.stringify(correlatedJob));
+  const causal=JSON.parse(await fs.readFile(path.join(temporary,'workspace/jobs',correlatedJob.id,'result.json')));
+  if(causal.status!=='passed'||causal.chain.length!==5)throw new Error('发行包没有完整验证显式六阶段');
+  report.checks.frameworkCorrelation={status:causal.status,contract:causal.contract,edges:causal.chain.length};
   if(full){
     const response=await client.callTool({name:'doctor',arguments:{deep:true,timeoutSeconds:120}}),started=JSON.parse(response.content[0].text);
     if(response.isError||!started.id)throw new Error('无法启动发行包深度检查');

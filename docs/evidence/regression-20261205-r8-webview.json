@@ -1,0 +1,387 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "delivery": "unreleased-working-tree",
+  "publishedVersion": "0.5.4",
+  "priorSnapshot": "docs/evidence/acceptance-20261205.json",
+  "device": {
+    "serial": "31936bb6",
+    "model": "POCO_F2_Pro",
+    "android": 16,
+    "webview": "156.0.8078.47"
+  },
+  "localChecks": {
+    "tests": {
+      "passed": 136,
+      "failed": 0
+    },
+    "syntax": "passed",
+    "tarballProtocol": "passed",
+    "pack": {
+      "status": "passed",
+      "files": 109
+    },
+    "topLevelTools": 20
+  },
+  "r8Matrix": [
+    {
+      "path": "output/r8-matrix-20261205-8.2-final/validation.json",
+      "sha256": "2658ee087475b8b68d0a0b193649cdc3e1a9c6a32ba26a2a9291403ddc6872d8",
+      "bytes": 6646,
+      "status": "passed",
+      "version": "R8 8.2.2-dev (build facedf41bbd28b563d1e9e09c5f72d7c5ca598d5 from go/r8bot (luci-r8-custom-ci-focal-14-zjz7))",
+      "sourceContentSha256": "4949de57feae768ce9b8341fe1ed244788baafc1e123edb124d579e29b1c840f",
+      "dexEntries": [
+        "classes.dex",
+        "classes2.dex"
+      ],
+      "mappingIntegrity": {
+        "algorithm": "SHA-256",
+        "bodyOffset": 305,
+        "declared": "8aedbe7d61621a1d6ab01f9f8daadd4f0cfa23a86e4ac98404c5d700252a5f64",
+        "actual": "8aedbe7d61621a1d6ab01f9f8daadd4f0cfa23a86e4ac98404c5d700252a5f64",
+        "matched": true
+      },
+      "cleanup": true
+    },
+    {
+      "path": "output/r8-matrix-20261205-9.1-final/validation.json",
+      "sha256": "2fa252fa8cd1545a15185ebe21343bf040eb2a52a23448c6ee22360fad48a34d",
+      "bytes": 6632,
+      "status": "passed",
+      "version": "R8 9.1.29 (build 7130940ccb0c41990c77906b3d4f0a4412acb501 from go/r8bot (luci-r8-custom-ci-archive-0-alg6))",
+      "sourceContentSha256": "4949de57feae768ce9b8341fe1ed244788baafc1e123edb124d579e29b1c840f",
+      "dexEntries": [
+        "classes.dex",
+        "classes2.dex"
+      ],
+      "mappingIntegrity": {
+        "algorithm": "SHA-256",
+        "bodyOffset": 301,
+        "declared": "222ba3fe7845b68cbac306f4a99c1bb2117a2d56b946916ecdb0f824eea6c6c2",
+        "actual": "222ba3fe7845b68cbac306f4a99c1bb2117a2d56b946916ecdb0f824eea6c6c2",
+        "matched": true
+      },
+      "cleanup": true
+    },
+    {
+      "path": "output/r8-matrix-20261205-9.2-final/validation.json",
+      "sha256": "aa2377087206fbde3f461f33bf2afa2d1661d1f96c8925d02c9f7b26667e9f7e",
+      "bytes": 6635,
+      "status": "passed",
+      "version": "R8 9.2.4-dev (build 084a89126ae0596c599143df57a654646af28313 from go/r8bot (luci-r8-custom-ci-archive-0-4u1w))",
+      "sourceContentSha256": "4949de57feae768ce9b8341fe1ed244788baafc1e123edb124d579e29b1c840f",
+      "dexEntries": [
+        "classes.dex",
+        "classes2.dex"
+      ],
+      "mappingIntegrity": {
+        "algorithm": "SHA-256",
+        "bodyOffset": 362,
+        "declared": "222ba3fe7845b68cbac306f4a99c1bb2117a2d56b946916ecdb0f824eea6c6c2",
+        "actual": "222ba3fe7845b68cbac306f4a99c1bb2117a2d56b946916ecdb0f824eea6c6c2",
+        "matched": true
+      },
+      "cleanup": true
+    }
+  ],
+  "realReleaseMapping": {
+    "path": "output/r8-flutter-real-20261205-next-final/validation.json",
+    "sha256": "163bbec6eba1bac64f0d44830134f0a64ce1db50f134a083670f0bf010234ae0",
+    "bytes": 7990,
+    "status": "passed",
+    "r8Version": "8.11.18"
+  },
+  "publicWebview": {
+    "url": "https://raw.githubusercontent.com/android/views-widgets-samples/main/WebView/sampleData/weather.json",
+    "status": "partial-intermittent",
+    "earlySeries": "three-passed; retained, not final stability verdict",
+    "finalSeries": {
+      "rounds": [
+        10,
+        11,
+        12
+      ],
+      "passed": 1,
+      "canceledAfter20SecondsWithoutResponse": 2
+    },
+    "runs": [
+      {
+        "path": "output/webview-public-20261205-next/run4/validation.json",
+        "sha256": "15ba5bb7e4fbae8568a2f310eebd4c1e1145d46cb64ff85ef015677a2ca9a978",
+        "bytes": 10778,
+        "round": 4,
+        "status": "passed",
+        "passed": true,
+        "pid": 19766,
+        "sessionId": "0b20b281-a17d-42a4-bcb1-71bda0354fe5",
+        "processEpoch": "ef8ec188-1e98-407f-8b70-38071d83c8ac:23786387",
+        "bodySha256": "665a9a783d6be9590a8fecb045a00abde2a2e3a8995abd8e48afb95f7919501e",
+        "cleanup": true,
+        "failure": null
+      },
+      {
+        "path": "output/webview-public-20261205-next/run5/validation.json",
+        "sha256": "a9631637a2bda636e548f1d5a73901c6b485f9e761dc4ee8a5296c2c64388eeb",
+        "bytes": 10772,
+        "round": 5,
+        "status": "passed",
+        "passed": true,
+        "pid": 19967,
+        "sessionId": "4a10e3b3-3be8-463a-a3e7-d69ef93c29b2",
+        "processEpoch": "ef8ec188-1e98-407f-8b70-38071d83c8ac:23787026",
+        "bodySha256": "665a9a783d6be9590a8fecb045a00abde2a2e3a8995abd8e48afb95f7919501e",
+        "cleanup": true,
+        "failure": null
+      },
+      {
+        "path": "output/webview-public-20261205-next/run6/validation.json",
+        "sha256": "153a6d53210bcb092a2e7f455ff37f90eb7d9198064379d80dc196eea6066681",
+        "bytes": 10774,
+        "round": 6,
+        "status": "passed",
+        "passed": true,
+        "pid": 20166,
+        "sessionId": "0977779c-4c16-4608-bac0-909c29827093",
+        "processEpoch": "ef8ec188-1e98-407f-8b70-38071d83c8ac:23787661",
+        "bodySha256": "665a9a783d6be9590a8fecb045a00abde2a2e3a8995abd8e48afb95f7919501e",
+        "cleanup": true,
+        "failure": null
+      },
+      {
+        "path": "output/webview-public-20261205-next/run10/validation.json",
+        "sha256": "10d6bc24b6e3a309f4a0740c9e3f6367d0a4c199d3272971befde86bc1a0fb81",
+        "bytes": 11060,
+        "round": 10,
+        "status": "passed",
+        "passed": true,
+        "pid": 21233,
+        "sessionId": "999095fa-20b9-4d20-aadd-fe7fa2317a85",
+        "processEpoch": "ef8ec188-1e98-407f-8b70-38071d83c8ac:23854984",
+        "bodySha256": "665a9a783d6be9590a8fecb045a00abde2a2e3a8995abd8e48afb95f7919501e",
+        "cleanup": true,
+        "failure": null
+      },
+      {
+        "path": "output/webview-public-20261205-next/run11/validation.json",
+        "sha256": "49d1d9107eabd16d7efd87b1b314493bfe3bff7b8152c3d1ff0f219f11bbd8db",
+        "bytes": 5826,
+        "round": 11,
+        "status": "loading-failed",
+        "passed": false,
+        "pid": 21437,
+        "sessionId": "32022125-afae-4050-9e22-6175288a3f4a",
+        "processEpoch": "ef8ec188-1e98-407f-8b70-38071d83c8ac:23855618",
+        "bodySha256": null,
+        "cleanup": true,
+        "failure": {
+          "errorText": "net::ERR_ABORTED",
+          "canceled": true
+        }
+      },
+      {
+        "path": "output/webview-public-20261205-next/run12/validation.json",
+        "sha256": "9a06aa0252c9576417952d289d433f9cd33b6497b56e2185f84a926d8f4d19ed",
+        "bytes": 5826,
+        "round": 12,
+        "status": "loading-failed",
+        "passed": false,
+        "pid": 21631,
+        "sessionId": "367e176e-59fd-4bac-89bd-9dbc2a72c016",
+        "processEpoch": "ef8ec188-1e98-407f-8b70-38071d83c8ac:23858137",
+        "bodySha256": null,
+        "cleanup": true,
+        "failure": {
+          "errorText": "net::ERR_ABORTED",
+          "canceled": true
+        }
+      }
+    ],
+    "fixture": {
+      "path": "output/webview-public-20261205-next/build-evidence.json",
+      "sha256": "b5195b0328800523b516d1fc03773f35d790c2425753b19d1e601e0cd818235d",
+      "bytes": 395
+    },
+    "source": [
+      {
+        "path": "examples/fixtures/webview/public.html",
+        "sha256": "54d61d1f2ad5f86235ae27c8e2c488a4fb557b24dc45aad9ab0739cc2ad427eb",
+        "bytes": 331
+      },
+      {
+        "path": "examples/fixtures/webview/public.js",
+        "sha256": "fd8510a801de829097b726ca012d5aec42dbb11f0f30af6ab0add8921374472a",
+        "bytes": 922
+      }
+    ]
+  },
+  "deviceTransportControl": {
+    "client": "curl 8.15.0-DEV Android",
+    "summary": "200, timeout, 200; failed request completed DNS/TCP/TLS and received zero bytes by 20 seconds",
+    "runs": [
+      {
+        "path": "output/webview-public-20261205-next/transport-control/curl-1.json",
+        "sha256": "0fed2d592b64e13bbbe5311d1ff7642088c4cd8378bb72632d5b19268f966b6d",
+        "bytes": 16659,
+        "httpCode": 200,
+        "exitCode": 0,
+        "error": null,
+        "seconds": {
+          "time_namelookup": 0.00514,
+          "time_connect": 7.777228,
+          "time_appconnect": 8.014296,
+          "time_total": 8.392778
+        },
+        "bytesReceived": 454
+      },
+      {
+        "path": "output/webview-public-20261205-next/transport-control/curl-2.json",
+        "sha256": "a9b027181e7e072b44e3d45c879d51e1b1f6850f2608c6cda3581cd7514d5182",
+        "bytes": 16659,
+        "httpCode": 0,
+        "exitCode": 28,
+        "error": "Operation timed out after 20004 milliseconds with 0 bytes received",
+        "seconds": {
+          "time_namelookup": 0.003519,
+          "time_connect": 7.811939,
+          "time_appconnect": 8.045333,
+          "time_total": 20.00417
+        },
+        "bytesReceived": 0
+      },
+      {
+        "path": "output/webview-public-20261205-next/transport-control/curl-3.json",
+        "sha256": "355a5a394a6dfc9e9d3d1fb9db9453b94de84e966faf9dc62fe2796d0a3fa6b9",
+        "bytes": 16628,
+        "httpCode": 200,
+        "exitCode": 0,
+        "error": null,
+        "seconds": {
+          "time_namelookup": 0.00341,
+          "time_connect": 7.799906,
+          "time_appconnect": 8.030924,
+          "time_total": 8.209735
+        },
+        "bytesReceived": 454
+      }
+    ]
+  },
+  "retainedSetupFailures": [
+    {
+      "path": "output/webview-public-20261205-next/run1/validation.json",
+      "sha256": "a2f7c7970b9dd31c126ed8bb155243475e1c00be1356d7ef8101cd0c25e1b232",
+      "bytes": 2879,
+      "round": 1,
+      "stage": "before-input",
+      "outcome": "setup-failed",
+      "cleanup": true
+    },
+    {
+      "path": "output/webview-public-20261205-next/run2/validation.json",
+      "sha256": "eb3d823020b171bd09e386f5d6c5cdabbeab6dde389a3ae1374d99edb3acf630",
+      "bytes": 2879,
+      "round": 2,
+      "stage": "before-input",
+      "outcome": "setup-failed",
+      "cleanup": true
+    },
+    {
+      "path": "output/webview-public-20261205-next/run3/validation.json",
+      "sha256": "6541bc7934e9e7696a5075bc111b415448175e7af87fa61e688c573a639f9d90",
+      "bytes": 2879,
+      "round": 3,
+      "stage": "before-input",
+      "outcome": "setup-failed",
+      "cleanup": true
+    },
+    {
+      "path": "output/webview-public-20261205-next/run7/validation.json",
+      "sha256": "e40d0d9b0c95dcf176db8ad8b5e4a2084972690af0858340283b1091789aedb4",
+      "bytes": 2879,
+      "round": 7,
+      "stage": "before-input",
+      "outcome": "setup-failed",
+      "cleanup": true
+    },
+    {
+      "path": "output/webview-public-20261205-next/run8/validation.json",
+      "sha256": "30b1cd516529854ba9542f975af88bc0edb66d3eb85213c33c4b07dfa4dca749",
+      "bytes": 2879,
+      "round": 8,
+      "stage": "before-input",
+      "outcome": "setup-failed",
+      "cleanup": true
+    },
+    {
+      "path": "output/webview-public-20261205-next/run9/validation.json",
+      "sha256": "77e792131c87ab37ca7dc66159faf5027584a3dcecc71b742b9ed50b41f84f5c",
+      "bytes": 2879,
+      "round": 9,
+      "stage": "before-input",
+      "outcome": "setup-failed",
+      "cleanup": true
+    }
+  ],
+  "logs": [
+    {
+      "path": "output/regression-20261205-r8-webview/tests.log",
+      "sha256": "e062125da4e564284cadb4c0a83a7bfde64e3073abfe56db45c6fa497d483656",
+      "bytes": 13410
+    },
+    {
+      "path": "output/regression-20261205-r8-webview/check.log",
+      "sha256": "d6b034aa59cd7acecf052cffc418cec64e6230cc700802ec990a7e9701fa4c89",
+      "bytes": 101
+    },
+    {
+      "path": "output/regression-20261205-r8-webview/tests-during-r8-failure.log",
+      "sha256": "f25a4052f54d8316152e864ad63bcc6da3842f8daea01e9dfdc3bdc9bac33e0b",
+      "bytes": 14122
+    },
+    {
+      "path": "output/regression-20261205-r8-webview/marker-field-failure.log",
+      "sha256": "037d40ac8d5902f9535b3657625fb1dbc1927f815b358cffd5d285ad720c8437",
+      "bytes": 466
+    },
+    {
+      "path": "output/regression-20261205-r8-webview/release-validation.json",
+      "sha256": "543a925dfa1def054ab7e85cd88142a9db6da4b27cc8ffdd768c77f45ffc6f2a",
+      "bytes": 508
+    },
+    {
+      "path": "output/regression-20261205-r8-webview/pack.log",
+      "sha256": "6057de48eae5072ab50f5ca51b3457550c42f889abbc8cf50e770bd131eeeced",
+      "bytes": 165
+    }
+  ],
+  "references": [
+    {
+      "url": "https://raw.githubusercontent.com/android/views-widgets-samples/main/WebView/sampleData/weather.json",
+      "capture": {
+        "path": "output/webview-public-weather-reference.json",
+        "sha256": "9791a7b36056ba8ad02e6b59a5dd40c9b17805d94498a27ab0b89f2fdd00484f",
+        "bytes": 911
+      }
+    },
+    {
+      "url": "https://raw.githubusercontent.com/ChromeDevTools/devtools-protocol/master/json/browser_protocol.json",
+      "capture": {
+        "path": "output/cdp-browser-protocol-reference.json",
+        "sha256": "cc1a74452b4cd341cfe463e2696d5c09870b4fb2214fa6a827b470b6d8bfbc04",
+        "bytes": 622232
+      }
+    }
+  ],
+  "boundaries": [
+    "R8 dev labels refer to exact bundled compiler builds, not whole major-version support",
+    "mapping marker/body hash is not publisher authentication; runtime projection remains caller-supplied-build-match-unverified",
+    "public network stability not complete; native curl reproduces intermittent response wait, no DNS/TLS root cause proven",
+    "Godot C# blocked by absent .NET Editor",
+    "cross-device/ROM excluded; third-party RN no silent injection"
+  ],
+  "cleanup": {
+    "webviewSessionsClosed": true,
+    "forwardsReleased": true,
+    "testAppStopped": true
+  }
+}

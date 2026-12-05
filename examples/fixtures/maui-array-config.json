@@ -1,0 +1,31 @@
+{
+  "maxEvents": 50,
+  "monoTarget": {
+    "assemblyName": "ReserveMaui",
+    "namespace": "ReserveMaui",
+    "className": "App",
+    "methodName": "SumOwned",
+    "argumentTypes": [
+      "int32[]"
+    ],
+    "returnType": "int32",
+    "instance": true,
+    "allowRuntimeCompile": true,
+    "projection": {
+      "arrayMaxLength": 16
+    }
+  },
+  "expectedReturnValue": 20,
+  "expectedArguments": [
+    {
+      "kind": "int32[]",
+      "length": 3,
+      "values": [
+        2,
+        7,
+        11
+      ]
+    }
+  ],
+  "expectedCalls": 12
+}

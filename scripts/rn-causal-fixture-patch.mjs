@@ -2,7 +2,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-const root = path.resolve(process.argv[2] || '');
+if (!process.argv[2]) throw new Error('必须明确RN源码目录');
+const root = path.resolve(process.argv[2]);
 if (!root) throw new Error('用法: node scripts/rn-causal-fixture-patch.mjs RN_BUILD_ROOT');
 
 const files = {
@@ -13,13 +14,13 @@ const files = {
   fabricManager: path.join(root, 'packages/rn-tester/android/app/src/main/java/com/facebook/react/uiapp/component/MyNativeViewManager.kt'),
 };
 
-const changed = [];
+const changed = [], staged = new Map();
 async function replaceOnce(file, marker, before, after) {
-  let source = await fs.readFile(file, 'utf8');
+  let source = staged.get(file) ?? await fs.readFile(file, 'utf8');
   if (source.includes(marker)) return;
   if (!source.includes(before)) throw new Error(`RN fixture patch anchor missing: ${file}`);
   source = source.replace(before, after);
-  await fs.writeFile(file, source);
+  staged.set(file, source);
   changed.push(path.relative(root, file));
 }
 
@@ -80,37 +81,45 @@ await replaceOnce(
 `,
 );
 
-await replaceOnce(
-  files.fabricJs,
-  'const [fabricEventId',
+// long: 单个按钮先经Cxx回显，再把同一token提交Fabric，只有原生事件回执才能更新最终渲染标记。
+await replaceOnce(files.fabricJs, 'RN_RESERVE_CHAIN_V2',
+  "import {useRef, useState} from 'react';",
+  "import {useEffect, useRef, useState} from 'react';\nimport NativeCxxModuleExample from '../../NativeCxxModuleExample/NativeCxxModuleExample';\n// RN_RESERVE_CHAIN_V2");
+await replaceOnce(files.fabricJs, 'const pendingOperation',
   '  const [legacyStyleEventCount, setLegacyStyleEventCount] = useState<number>(0);\n',
   `  const [legacyStyleEventCount, setLegacyStyleEventCount] = useState<number>(0);
-  const [fabricEventId, setFabricEventId] = useState<number>(0);
-  const renderSequenceRef = useRef<number>(0);
-  // long: 每次组件函数执行都推进序号，脚本只接受点击前后严格增加的重组证据。
-  renderSequenceRef.current += 1;
-`,
-);
-await replaceOnce(
-  files.fabricJs,
-  'values={[fabricEventId',
-  '        values={arrayValues}\n',
-  '        values={[fabricEventId, ...arrayValues]}\n',
-);
-await replaceOnce(
-  files.fabricJs,
-  'setFabricEventId(previous',
-  `            setOpacity(computeNextOpacity(opacity));
+  const pendingOperation = useRef<number>(0);
+  const operationSequence = useRef<number>(Math.floor(Math.random() * 100000000) + 100);
+  const [confirmedOperation, setConfirmedOperation] = useState<number>(0);
+  const [commitSequence, setCommitSequence] = useState<number>(0);
+  useEffect(() => {
+    if (confirmedOperation > 0) setCommitSequence(previous => previous + 1);
+  }, [confirmedOperation]);
+  useEffect(() => {
+    if (confirmedOperation > 0 && commitSequence > 0) console.log('RN_CHAIN_STAGE render-commit rn-operation-' + confirmedOperation + ' sequence=' + commitSequence);
+  }, [commitSequence]);
+`);
+await replaceOnce(files.fabricJs, 'const operationToken',
+  '            setOpacity(computeNextOpacity(opacity));\n            setArrayValues([\n',
+  `            const operationToken = ++operationSequence.current;
+            const callId = 'rn-operation-' + operationToken;
+            const marker = 'RN_NATIVE_MARKER:' + callId;
+            console.log('RN_CHAIN_STAGE jsi-call ' + callId);
+            if (NativeCxxModuleExample?.getString(marker) !== marker) throw new Error('Cxx echo mismatch');
+            console.log('RN_CHAIN_STAGE native-echo ' + callId);
+            pendingOperation.current = operationToken;
+            setOpacity(computeNextOpacity(opacity));
             setArrayValues([
-`,
-  `            setOpacity(computeNextOpacity(opacity));
-            setFabricEventId(previous => previous + 1);
-            setArrayValues([
-`,
-);
-await replaceOnce(
-  files.fabricJs,
-  'RN_FABRIC_CAUSAL eventId',
+              operationToken,
+`);
+await replaceOnce(files.fabricJs, 'const returnedToken',
+  '        onIntArrayChanged={event => {\n',
+  `        onIntArrayChanged={event => {
+          // long: strings保留原始Int32，values已被原生示例乘二；只接收当前提交的回执。
+          const returnedToken = Number(event.nativeEvent.strings[0]);
+          if (returnedToken > 0 && returnedToken === pendingOperation.current) { console.log('RN_CHAIN_STAGE fabric-ack rn-operation-' + returnedToken); setConfirmedOperation(returnedToken); }
+`);
+await replaceOnce(files.fabricJs, 'RN_CHAIN_V2 operation=',
   `      <Text style={{color: 'green', textAlign: 'center'}}>
         Opacity: {opacity.toFixed(1)}
       </Text>
@@ -118,29 +127,14 @@ await replaceOnce(
   `      <Text style={{color: 'green', textAlign: 'center'}}>
         Opacity: {opacity.toFixed(1)}
       </Text>
-      <Text style={{color: 'green', textAlign: 'center'}}>
-        RN_FABRIC_CAUSAL eventId: fabric-event-{fabricEventId} renderSequence: {renderSequenceRef.current}
-      </Text>
-`,
-);
-
-await replaceOnce(
-  files.fabricManager,
-  'fabric-event-id=fabric-event-',
-  `  override fun setValues(view: MyNativeView, value: ReadableArray?) {
-    val values = mutableListOf<Int>()
-`,
-  `  override fun setValues(view: MyNativeView, value: ReadableArray?) {
-    val eventId = value?.takeIf { it.size() > 0 }?.getDouble(0)?.toInt() ?: 0
-    // long: Fabric 属性提交的首个值是 fixture 自有 event id，native 日志用它闭合到重组序列。
-    android.util.Log.i("RNReserveFabric", "fabric-event-id=fabric-event-$eventId")
-    val values = mutableListOf<Int>()
-`,
-);
-
-console.log(JSON.stringify({ root, changed, markerContract: {
-  jsiCallId: 'rn-jsi-<timestamp>-<random>',
-  nativeMarker: 'RN_NATIVE_MARKER:<jsiCallId>',
-  fabricEventId: 'fabric-event-<number>',
-  renderSequence: 'strictly increasing across the opacity prop update',
-} }, null, 2));
+      <Text>RN_CHAIN_V2 operation={confirmedOperation} commit={commitSequence}</Text>
+`);
+await replaceOnce(files.fabricManager, 'fabric-operation=',
+  '    view.emitOnArrayChangedEvent(values)\n',
+  `    // long: 首项来自已回显的JSI操作；记录实际prop和view身份，再通过原生事件回传JS。
+    android.util.Log.i("RNReserveFabric", "fabric-operation=rn-operation-" + values.firstOrNull() + " view=" + view.id)
+    view.emitOnArrayChangedEvent(values)
+`);
+// long: 全部anchor核对通过后才写，旧patch不兼容时不留下半份新协议。
+for (const [file, source] of staged) await fs.writeFile(file, source);
+console.log(JSON.stringify({root,changed,contract:'rn-owned-v2',upstream:'70f655a4c06b3dcfbc4a2d8cf55bd2deb644a6a3'},null,2));

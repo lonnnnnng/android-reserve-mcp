@@ -8,6 +8,8 @@ const sha = value => typeof value === 'string' && /^[a-f0-9]{64}$/i.test(value);
 function requestSnapshot(row, source, capturedAt) {
   return { source, capturedAt: capturedAt ?? null, state: row.failure ? 'failed' : row.finished ? 'finished' : 'pending',
     url: row.url, method: row.method, status: row.response?.status ?? row.status, failure: row.failure,
+    timestamp: row.timestamp, encodedDataLength: row.encodedDataLength, captureRevision: row.captureRevision, elapsed: row.elapsed, responseTimestamp: row.responseTimestamp, terminalTimestamp: row.terminalTimestamp, transport: row.response ? { protocol: row.response.protocol, remoteIPAddress: row.response.remoteIPAddress, remotePort: row.response.remotePort, connectionReused: row.response.connectionReused, timing: row.response.timing } : row.transport,
+    servedFromCache: row.servedFromCache, fromPrefetchCache: row.response?.fromPrefetchCache ?? row.fromPrefetchCache, diagnostic: row.diagnostic,
     fromDiskCache: row.response?.fromDiskCache ?? row.fromDiskCache, fromServiceWorker: row.response?.fromServiceWorker ?? row.fromServiceWorker,
     redirects: row.redirects, redirectsTruncated: row.redirectsTruncated, captureClosed: row.captureClosed, closeReason: row.closeReason };
 }
@@ -31,7 +33,8 @@ export function mergeEvidenceNode(prior, next) {
   }
   const observations = [...snapshots.values()].sort((a, b) => key(a).localeCompare(key(b)));
   const finished = observations.filter(row => row.state === 'finished'), failed = observations.filter(row => row.state === 'failed');
-  const terminalConflict = !!prior?.terminalConflict || !!next.terminalConflict || (finished.length > 0 && failed.length > 0) ||
+  const sourceConflict = ['servedFromCache','fromDiskCache','fromServiceWorker','fromPrefetchCache'].some(field => new Set(finished.map(row=>row[field]).filter(value=>typeof value==='boolean')).size>1);
+  const terminalConflict = !!prior?.terminalConflict || !!next.terminalConflict || sourceConflict || (finished.length > 0 && failed.length > 0) ||
     new Set(finished.map(row => key([row.status ?? null, row.url ?? null, row.method ?? null]))).size > 1 ||
     new Set(failed.map(row => key(row.failure))).size > 1;
   const candidates = finished.length ? finished : failed.length ? failed : observations;

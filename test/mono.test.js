@@ -19,7 +19,7 @@ function fixture() {
     mono_compile_method: () => { state.compiled++;return address; }, mono_jit_info_table_find: () => p(90), mono_jit_info_get_method: () => state.wrongMethod?p(61):method, mono_jit_info_get_code_start: () => address,
   };
   const env = { ptr:p, Process:{id:42,arch:'arm64',pointerSize:8,findModuleByName:()=>({getExportByName:name=>name}),findRangeByAddress:()=>({protection:'r-x'}),findModuleByAddress:()=>({name:'libaot-Owned.so',base:p(2048)})}, Memory:{alloc:()=>p(200),allocUtf8String:text=>p(201,text)}, NativeFunction: function(name){return api[name];}, NativeCallback:function(callback){return callback;},Interceptor:{attach(_address,hooks){state.hooks++;state.callbacks=hooks;return{detach(){state.unloaded=true;}};}}, send:row=>events.push(row),rpc:{exports:{}} };
-  return {env,config,state,events,p};
+  return {env,config,state,events,p,api};
 }
 
 test('Mono入口反查同一方法后才观测；原参数/返回寄存器保持只读并共享调用ID',()=>{
@@ -54,4 +54,56 @@ test('Mono允许显式实例与字符串及float窄ABI，并拒绝未知类型',
   assert.doesNotThrow(() => monoTraceScript({ monoTarget: { ...f.config, argumentTypes: ['float'], returnType: 'float' } }));
   assert.throws(() => monoTraceScript({ monoTarget: { ...f.config, argumentTypes: ['pointer'] } }), /Int32\/bool\/long\/float\/string/);
   assert.throws(() => monoTraceScript({ monoTarget: { ...f.config, instance: 'yes' } }), /instance/);
+});
+
+test('Mono数组投影必须显式有界，成功及读取失败都释放GC handle', () => {
+  for (const mode of ['valid','oversized','read-failure']) {
+    const f=fixture(); f.config.argumentTypes=['int32[]','int32']; f.config.projection={arrayMaxLength:4};
+    let parameter=0,pinned=0,freed=0;
+    Object.assign(f.api, {
+      mono_signature_get_params:()=>f.p(++parameter===1?82:81), mono_type_get_type:type=>type.id===82?29:8,
+      mono_method_full_name:()=>f.p(103,'Owned.App:Add (int[],int)'),
+      mono_class_from_mono_type:()=>f.p(88),mono_class_get_rank:()=>1,mono_class_get_element_class:()=>f.p(89),mono_class_get_type:()=>f.p(81),
+      mono_gchandle_new:()=>{pinned++;return 1;},mono_gchandle_get_target:()=>f.p(500),mono_gchandle_free:()=>freed++,mono_object_get_class:()=>f.p(88),
+      mono_array_length:()=>mode==='oversized'?5:2,mono_array_addr_with_size:(_p,_size,i)=>({readS32(){if(mode==='read-failure')throw new Error('owned read failure');return [2,7][i];}}),
+    });
+    startMonoObserver(f.config,f.env);assert.equal(f.state.hooks,1);
+    const call={threadId:7};f.state.callbacks.onEnter.call(call,[f.p(500),f.p(7)]);
+    assert.equal(pinned,1);assert.equal(freed,1);
+    if(mode==='valid')assert.deepEqual(f.events.find(e=>e.event==='managed-enter').arguments[0],{kind:'int32[]',length:2,values:[2,7]});
+    else {assert.ok(f.events.some(e=>e.event==='managed-projection-error'&&e.partial));assert.equal(call.capture,false);}
+  }
+});
+
+test('Mono复杂投影拒绝无schema、重复字段和递归字段选择', () => {
+  const f=fixture();
+  assert.throws(()=>monoTraceScript({monoTarget:{...f.config,argumentTypes:['int32[]']}}),/arrayMaxLength/);
+  assert.throws(()=>monoTraceScript({monoTarget:{...f.config,argumentTypes:['object']}}),/显式/);
+  for(const fields of [['Quantity','Quantity'],['nested.value'],['__proto__']])assert.throws(()=>monoTraceScript({monoTarget:{...f.config,argumentTypes:['object'],projection:{object:{namespace:'Owned',className:'Order',fields}}}}),/显式/);
+});
+
+test('Mono内建类型别名不改写singleStep等合法方法名称',()=>{
+  const f=fixture();f.config.methodName='singleStep';
+  f.api.mono_method_get_name=()=>f.p(102,'singleStep');f.api.mono_method_full_name=()=>f.p(103,'Owned.App:singleStep (System.Int32,System.Int32)');
+  startMonoObserver(f.config,f.env);assert.equal(f.state.hooks,1);
+});
+
+test('Mono对象投影校验精确类和实例字段，错误路径也释放pin',()=>{
+  for(const mode of ['valid','wrong-type','static-field','read-failure']) {
+    const f=fixture();f.config.argumentTypes=['object','int32'];f.config.projection={object:{namespace:'Owned',className:'Order',fields:['Quantity']}};
+    let parameter=0,freed=0;
+    Object.assign(f.api,{
+      mono_class_from_name:(_image,_namespace,name)=>f.p(name.text==='Order'?55:50),
+      mono_signature_get_params:()=>f.p(++parameter===1?82:81),mono_type_get_type:type=>type.id===82?18:8,
+      mono_method_full_name:()=>f.p(103,'Owned.App:Add (Owned.Order,int)'),mono_class_from_mono_type:()=>f.p(55),
+      mono_class_get_field_from_name:()=>f.p(90),mono_field_get_flags:()=>mode==='static-field'?16:0,mono_field_get_type:()=>f.p(81),
+      mono_gchandle_new:()=>1,mono_gchandle_get_target:()=>f.p(500),mono_gchandle_free:()=>freed++,mono_object_get_class:()=>f.p(mode==='wrong-type'?56:55),
+      mono_field_get_value:(_obj,_field,buffer)=>{if(mode==='read-failure')throw new Error('owned field read failure');buffer.readS32=()=>2;},
+    });
+    startMonoObserver(f.config,f.env);
+    if(mode==='static-field'){assert.equal(f.state.hooks,0);assert.ok(f.events.some(e=>e.event==='managed-setup-error'));continue;}
+    const call={threadId:7};f.state.callbacks.onEnter.call(call,[f.p(500),f.p(7)]);assert.equal(freed,1);
+    if(mode==='valid')assert.deepEqual(f.events.find(e=>e.event==='managed-enter').arguments[0],{kind:'object',className:'Owned.Order',fields:{Quantity:2}});
+    else assert.ok(f.events.some(e=>e.event==='managed-projection-error'&&e.partial));
+  }
 });

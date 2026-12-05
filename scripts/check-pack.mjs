@@ -14,7 +14,7 @@ for(const required of ['src/cli.js','src/server.js','src/core/evidence.js','src/
 for(const name of names){
   assert.ok(!path.isAbsolute(name)&&!name.split('/').includes('..'),'发布路径越界：'+name);
   assert.ok(!name.split('/').some(p=>['output','workspace','backups','node_modules','__pycache__'].includes(p)),'发布包包含私有/缓存目录：'+name);
-  assert.ok(/\.(?:md|js|mjs|py|java|json|dart|cs)$/.test(name)||name==='LICENSE','发布包包含非源码文件：'+name);
+  assert.ok(/\.(?:md|js|mjs|py|java|json|dart|cs|kt|html)$/.test(name)||name==='LICENSE','发布包包含非源码文件：'+name);
   assert.ok(!(await fs.lstat(name)).isSymbolicLink(),'发布包不能依赖宿主链接：'+name);
   const source=new TextDecoder('utf-8',{fatal:true}).decode(await fs.readFile(name));
   assert.ok(!/\/Users\/long|sk-[A-Za-z0-9_-]{25,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/.test(source),'发布包包含私有路径或密钥候选：'+name);

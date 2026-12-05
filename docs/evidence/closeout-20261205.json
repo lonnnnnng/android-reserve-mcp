@@ -1,0 +1,207 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "delivery": "unreleased-working-tree",
+  "publishedVersion": "0.5.4",
+  "previousSnapshots": [
+    "docs/evidence/acceptance-20261205.json",
+    "docs/evidence/regression-20261205-r8-webview.json"
+  ],
+  "completed": [
+    "CDP and host timing kept on separate clocks; pending freezes on capture close",
+    "bounded response transport metadata in network/body/evidence",
+    "deadline requires both response and terminal arrival",
+    "body rejects request record or response revision changes",
+    "partial capture artifacts retained; final errors and cleanup persisted atomically",
+    "exact host Frida dependency prevents fresh-install version drift"
+  ],
+  "tests": {
+    "passed": 141,
+    "failed": 0
+  },
+  "syntax": "passed",
+  "pack": {
+    "status": "passed",
+    "files": 111
+  },
+  "fullInstall": {
+    "path": "output/closeout-20261205/full-install-validation.json",
+    "sha256": "fcda0fc28efc915649442374b3a48b096f60c88a59ed3d16faecf0a41b87a208",
+    "bytes": 2948,
+    "passed": true,
+    "hostFrida": "17.26.3",
+    "reaFrida": "17.23.2",
+    "tools": 20
+  },
+  "publicBatch": {
+    "passed": 3,
+    "total": 3,
+    "retries": 0,
+    "pageAbortMs": 20000,
+    "observationWindowMs": 30000,
+    "runs": [
+      {
+        "path": "output/webview-timing-20261205-completion/run4/validation.json",
+        "sha256": "a93e598df01f580c4c62edc2cf761aceacafed1f31772198578f9bee9d6e8b2f",
+        "bytes": 13903,
+        "status": "passed",
+        "round": 4,
+        "pid": 23924,
+        "sessionId": "0c3e7141-d325-4042-8a92-32416203638b",
+        "processEpoch": "ef8ec188-1e98-407f-8b70-38071d83c8ac:24232719",
+        "window": {
+          "triggeredAt": "2026-12-05T10:38:17.451Z",
+          "limitMs": 30000,
+          "observedMs": 1343,
+          "terminalInWindow": true
+        },
+        "bodySha256": "665a9a783d6be9590a8fecb045a00abde2a2e3a8995abd8e48afb95f7919501e",
+        "bodyBytes": 454,
+        "remoteIPAddress": "2606:50c0:8003::154",
+        "protocol": "h2",
+        "elapsed": {
+          "eventClock": "cdp-monotonic-seconds",
+          "resourceTimingUnit": "milliseconds-from-response.timing.requestTime",
+          "requestToResponseMs": 1089.291,
+          "requestToTerminalMs": 1085.77,
+          "responseToTerminalMs": null,
+          "observedElapsedMs": 1088.444,
+          "pendingObservedMs": null,
+          "dnsMs": 6.135,
+          "connectMs": 426.554,
+          "tlsMs": 229.508,
+          "sendMs": 0.286,
+          "waitForHeadersMs": 384.287,
+          "limitation": "null表示缺失、负值、倒序或连接复用；connect可能包含TLS，不能求和。pending/缺response不证明DNS或TLS故障"
+        },
+        "cleanup": true
+      },
+      {
+        "path": "output/webview-timing-20261205-completion/run5/validation.json",
+        "sha256": "294d4cbfbfb5c65f0a00f80a181c1e90d2c7a57cfe530cbbc85c3daf6e938a5d",
+        "bytes": 13887,
+        "status": "passed",
+        "round": 5,
+        "pid": 24129,
+        "sessionId": "d103d48e-4a55-47a7-bc00-d41c65d97adf",
+        "processEpoch": "ef8ec188-1e98-407f-8b70-38071d83c8ac:24233411",
+        "window": {
+          "triggeredAt": "2026-12-05T10:38:24.190Z",
+          "limitMs": 30000,
+          "observedMs": 1114,
+          "terminalInWindow": true
+        },
+        "bodySha256": "665a9a783d6be9590a8fecb045a00abde2a2e3a8995abd8e48afb95f7919501e",
+        "bodyBytes": 454,
+        "remoteIPAddress": "2606:50c0:8003::154",
+        "protocol": "h2",
+        "elapsed": {
+          "eventClock": "cdp-monotonic-seconds",
+          "resourceTimingUnit": "milliseconds-from-response.timing.requestTime",
+          "requestToResponseMs": 987.366,
+          "requestToTerminalMs": 983.786,
+          "responseToTerminalMs": null,
+          "observedElapsedMs": 988.637,
+          "pendingObservedMs": null,
+          "dnsMs": 4.04,
+          "connectMs": 536.725,
+          "tlsMs": 228.111,
+          "sendMs": 0.314,
+          "waitForHeadersMs": 181.782,
+          "limitation": "null表示缺失、负值、倒序或连接复用；connect可能包含TLS，不能求和。pending/缺response不证明DNS或TLS故障"
+        },
+        "cleanup": true
+      },
+      {
+        "path": "output/webview-timing-20261205-completion/run6/validation.json",
+        "sha256": "f35726215486bdd8c137ce359ec5100666bdb386852f1730340b8e22dbef4cef",
+        "bytes": 13887,
+        "status": "passed",
+        "round": 6,
+        "pid": 24348,
+        "sessionId": "98a0f66c-d617-4797-8cc7-bd08ebbf6edc",
+        "processEpoch": "ef8ec188-1e98-407f-8b70-38071d83c8ac:24234057",
+        "window": {
+          "triggeredAt": "2026-12-05T10:38:30.727Z",
+          "limitMs": 30000,
+          "observedMs": 1344,
+          "terminalInWindow": true
+        },
+        "bodySha256": "665a9a783d6be9590a8fecb045a00abde2a2e3a8995abd8e48afb95f7919501e",
+        "bodyBytes": 454,
+        "remoteIPAddress": "185.199.109.133",
+        "protocol": "h2",
+        "elapsed": {
+          "eventClock": "cdp-monotonic-seconds",
+          "resourceTimingUnit": "milliseconds-from-response.timing.requestTime",
+          "requestToResponseMs": 1025.887,
+          "requestToTerminalMs": 1022.711,
+          "responseToTerminalMs": null,
+          "observedElapsedMs": 1023.256,
+          "pendingObservedMs": null,
+          "dnsMs": 4.196,
+          "connectMs": 806.774,
+          "tlsMs": 231.215,
+          "sendMs": 0.291,
+          "waitForHeadersMs": 202.56,
+          "limitation": "null表示缺失、负值、倒序或连接复用；connect可能包含TLS，不能求和。pending/缺response不证明DNS或TLS故障"
+        },
+        "cleanup": true
+      }
+    ]
+  },
+  "transportControl": {
+    "path": "output/webview-transport-20261205-completion/validation.json",
+    "sha256": "0824c4f42f3748ebc7f74df230a295175f8e0b9eed798e7325dcec40455affcc",
+    "bytes": 6644,
+    "validatedPassed": 8,
+    "total": 8,
+    "endpointMatched": true,
+    "retries": 0,
+    "summary": "host/device x fixed IPv4/IPv6 x two rounds; TLS validated and 454 bytes"
+  },
+  "retainedFailure": {
+    "path": "output/closeout-20261205/dependency-drift-failure.json",
+    "sha256": "f33ad71b4a5b23275a7f6d504d0c546bff7b900ea88ac5e68b86457b431f31b1",
+    "bytes": 339,
+    "outcome": "fresh install selected host Frida17.31.0 before exact dependency pin"
+  },
+  "logs": [
+    {
+      "path": "output/closeout-20261205/tests.log",
+      "sha256": "f11f3fa9eec1279d3b6064408070d728b7b601ad5458ee88ddfec828efa9702f",
+      "bytes": 13873
+    },
+    {
+      "path": "output/closeout-20261205/check.log",
+      "sha256": "d6b034aa59cd7acecf052cffc418cec64e6230cc700802ec990a7e9701fa4c89",
+      "bytes": 101
+    },
+    {
+      "path": "output/closeout-20261205/full-install.log",
+      "sha256": "135f62134cc5d9a71325ef0378552971cce10c5fffb2ef7516912e35adecdfe9",
+      "bytes": 278
+    },
+    {
+      "path": "output/closeout-20261205/pack.log",
+      "sha256": "bde88e3b5f0834efb6ac863c32306e08a65528b39134536e5f1c73a595520ef8",
+      "bytes": 165
+    }
+  ],
+  "limitations": [
+    "Current public batch passes; earlier two request timeouts remain valid and are not explained by this successful batch",
+    "Fixed-IP controls do not prove DNS is the cause of historical failure",
+    "CDP response timestamp later than terminal timestamp produces null interval, not negative fabricated duration",
+    "Godot C# and version matrix require unavailable .NET Editor",
+    "No universal third-party mapping/Compose/RN semantic recovery",
+    "No cross-device/ROM work and no third-party RN silent injection"
+  ],
+  "cleanup": {
+    "webviewSessionsClosed": true,
+    "adbForwardsReleased": true,
+    "ownedTestAppStopped": true,
+    "networkSettingsModified": false
+  },
+  "published": false,
+  "pushed": false
+}

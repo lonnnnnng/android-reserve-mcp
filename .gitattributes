@@ -1,0 +1,2 @@
+# long: RN 依赖补丁的空行上下文必须保留单个空格，避免空白修复破坏补丁及证据哈希。
+/scripts/fixtures/rn-dependencies-20261205.patch whitespace=-blank-at-eol

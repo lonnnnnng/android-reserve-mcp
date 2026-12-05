@@ -50,7 +50,7 @@ RN Hermes debug inspector 实验已在 POCO 上完成：Metro `/json/list` 唯�
 
 通用探测脚本 `scripts/rn-third-party-probe.mjs` 已对官方 RNTester APK（包名 `com.facebook.react.uiapp`）做过一次非仓库样本验证：自动发现目标 PID、唯一 inspector、`scriptId=3`、source map URL 和 `Bridgeless [C++ connection]`，可选点击后保存 UI 哈希；证据为 `output/rn-third-party-probe-20261115-tap2/evidence.json`。该脚本的注入策略固定为 `injectionAttempted=false`：未开放 inspector 返回 `unsupported`，开放 inspector 只建立 debug session，不执行任意 JS、不加载 Frida 脚本、不把 UI 变化解释成 JSI/Fabric 原生调用。
 
-自有 RN 新架构 fixture 另有显式因果 smoke：JS 先生成 `JSI_CALL_ID` 并传入 Cxx TurboModule，Android C++ 入口输出 `RN_NATIVE_MARKER:<JSI_CALL_ID>`；Fabric 属性提交输出 `fabric-event-id`，组件函数带单调 `renderSequence`。`src/core/rn-cdp.js` 只接受四段 ID/序列严格闭合的自有证据；POCO 连续三轮证据见 `output/rn-cxx-causal-20261115-run7/`、`run8/`、`run9/`。第三方 APK 仍不使用这套 marker 协议。
+自有 RN 新架构 fixture 另有显式因果 smoke：JS 先生成 `JSI_CALL_ID` 并传入 Cxx TurboModule，Android C++ 入口输出 `RN_NATIVE_MARKER:<JSI_CALL_ID>`；Fabric 属性提交输出 `fabric-event-id`，组件函数带单调 `renderSequence`。旧 `src/core/rn-cdp.js` 只分别接受 JSI/native 和 Fabric/render 两段证据，不证明两段属于同一业务操作；历史三轮证据见 `output/rn-cxx-causal-20261115-run7/`、`run8/`、`run9/`。第三方 APK 仍不使用这套 marker 协议。
 
 **已知兼容边界：** POCO F2 Pro（Android16/ARM64）原始 7.0.13/PR398 bridge 上，Flutter `onMethodCall(MethodCall, Result)` 的对象参数转换在 `IsInstanceOf` 触发 fatal JNI transition，`MethodChannel$IncomingMethodCallHandler$1.success(Object)` 的原方法转发在 `CallNonvirtualVoidMethod` 触发同类 fatal。根因是 bridge 复用原始 `kJniTransition jobject`；vendor typed bridge 已在同一 POCO/ART36/Frida17.23.2 tuple 上用 `NewLocalRef` 修复，并通过 success/error、ArrayList 同步/跨线程和 typed `String[]` 签名。自有 Flutter 3.50.0 R8 fixture 又验证了 mapping 后的 `MethodCall→zb`、`Result→ac`、`success→b` 选择以及 primitive/object MethodChannel 动态回复；证据见 `output/flutter-owned-bridge-20261115/evidence.json`。EventChannel matcher 现支持 `correlation.multiReply=true`，R8 EventSink 实现已定位为 `ReserveEventStreamHandler.onListen(Object,j5)` 保存 `k5`，并由 `k5.a(Integer)` 连续回复 `1,2`，两次均以 `jni-isSameObject` 关联同一 sink；动态证据见 `output/flutter-owned-bridge-event-20261115-pass/validation.json`。`DartMessenger$Reply.reply(ByteBuffer)`、Compose正式入口以及其他设备/ROM仍受保护，不能由本 tuple 外推。没有因此升级Frida/server、禁用CheckJNI或全局去优化。普通Java/RN通过不能抵消这些边界。
 
@@ -58,7 +58,7 @@ RN Hermes debug inspector 实验已在 POCO 上完成：Metro `/json/list` 唯�
 
 自有宽ABI静态/应用结果fixture已验证：`output/maui-wide-static-20261115/device-validation.json`。它在同一MAUI10 ARM64 APK中包含`ReserveAdd(int,int)`、实例`InstanceAdd(int,int)`和`Normalize(string)`，POCO按钮结果为`RESERVE_MAUI_DYNAMIC_V06: 46:50:MAUI`，artifact/store/ILSpy静态链通过。随后使用同构建NoInlining APK，Mono observer 在 POCO 上分别捕获实例`InstanceAdd(2,7)→50`和`Normalize("maui")→"MAUI"`，证据见`output/maui-wide-static-20261115/mono-instance-runtime3/validation.json`与`output/maui-wide-static-20261115/mono-normalize-runtime2/validation.json`。
 
-`frida.trace-mono`为实验固定适配器，**只支持ARM64、已加载Mono、非泛型窄ABI方法，0–4个`int32`/`bool`/`long`/`float`/`string`参数和对应返回值；实例方法必须显式`instance:true`**。字符串只输出有界UTF-8快照，实例receiver只输出地址，拒绝byref、对象、结构体、CoreCLR、NativeAOT或IL2CPP。
+`frida.trace-mono`为实验固定适配器，**支持ARM64、已加载Mono、非泛型方法，0–4个`int32`/`bool`/`long`/`float`/`string`参数和对应返回值；实例方法必须显式`instance:true`**。未发布工作树还增加显式schema的`int32[]`与`object`实验投影，详见下文。字符串只输出有界UTF-8快照，实例receiver只输出地址，拒绝byref、未声明schema的对象、结构体、CoreCLR、NativeAOT或IL2CPP。
 
 ```json
 {
@@ -114,11 +114,30 @@ node scripts/compose-owned-build.mjs JETNEWS_SOURCE NEW_DIRECTORY --int-state
 ```
 
 ```zsh
-# Compose扩展 matcher：配置声明 smokeComposeExtended=true、显式 click/multi/navigate/write/routeWrite/render/renderDerived/coroutine hooks，
-# 并用 smokeTapSequence 驱动 increment、multi-state、navigation 三次真实 ADB tap。
-node scripts/java-group-device-smoke.mjs SERIAL dev.androidreserve.compose /tmp/compose-extended-mcp-config.json WORKSPACE
+# 未发布Compose显式协议：配置和源码一起保存，按钮按当前UI文本定位。
+node scripts/java-group-device-smoke.mjs SERIAL dev.androidreserve.compose examples/fixtures/compose/trace-config.json WORKSPACE
 ```
 
-group smoke默认等一条正常reply；测试配置可用smokeExpectedReplies验证两条逆序回复，或smokeExpectedReplies=0、smokeExitHook/smokeParentHook验证同线程嵌套，smokeObservedExitHook仅断言另一事件出现，不生成异步因果。配置声明 `smokeRequestHook`、`smokeReplyHook`、`smokeExpectedRequestArgument`、`smokeExpectedReplyArgument` 或 `smokeExpectedReplyMessage` 时，脚本会对真实请求/回复事件执行同一组断言，适用于RN Promise和Flutter channel。`smokeComposeExtended=true` 时，matcher 还要求关键 enter 均有正常 return、同一 trace、状态值 `1→2`、derived 值 `2→4`、两次多状态写入 `2/15`、`routeWrite(detail)`、导航后的 `render(2)` 和 coroutine completion；缺一项返回 `false`。只有两种等待条件之一成立才可通过。Compose样本构建成功不等于该动态验收通过。
+group smoke默认等一条正常reply；测试配置可用smokeExpectedReplies验证两条逆序回复，或smokeExpectedReplies=0、smokeExitHook/smokeParentHook验证同线程嵌套，smokeObservedExitHook仅断言另一事件出现，不生成异步因果。配置声明 `smokeRequestHook`、`smokeReplyHook`、`smokeExpectedRequestArgument`、`smokeExpectedReplyArgument` 或 `smokeExpectedReplyMessage` 时，脚本会对真实请求/回复事件执行同一组断言，适用于RN Promise和Flutter channel。`smokeComposeExtended=true` 使用下方 compose-owned-v1 协议，旧 hook 配置缺少身份字段会返回 false；原始证据不因此被改写。只有两种等待条件之一成立才可通过。Compose样本构建成功不等于该动态验收通过。
 
 需要root时仅使用此前授权目标，不自动启动/升级server，不改手机VPN/代理。原始开发现场可能被临时目录清理；本轮摘要、产物哈希与关键事件另存[动态验收证据](evidence/framework-dynamic-20261114.json)。Unity、Unreal、HarmonyOS NEXT继续暂缓。
+
+## 2026-12-05 显式协议（未发布）
+
+通过 `framework` 的 `correlate` action、`profile=compose/react-native` 和输入 `path` 使用；流程和输入预算见 [当前进展](CURRENT-INCREMENT.md)。旧脚本报告缺少新身份字段时保持 partial。
+
+Compose `compose-owned-v1` 采集 operation/write/render/derived/coroutineStart/coroutineComplete 六个精确hook，所有hook开启 captureReceiver。operation 参数是 kind/id，write/render 是 id/value，coroutine 是 id/coroutineId/value。原始 traceId、pid、sequence、invocationId、parentInvocationId、JNI receiverIdentity 和 enter/exit 必须保留；不排序、不去重修饰不完整输入。状态包装对象的 write 确实执行 Compose state 更新，rendered 位于 SideEffect。
+
+RN `rn-owned-v2` 包含按原始logcat顺序的 jsi-call/native-marker/native-echo/fabric-event/fabric-ack/render-commit 六阶段，每条具有同一 captureId、pid、operationId 和递增 sequence。C++ marker 必须精确回显ID，Fabric保留真实viewId，JS只能在同token原生回执后更新最终提交标记。它验证固定自有协议，不是任意Fabric内部事件图。
+
+Mono 实验投影通过 `monoTarget.projection` 显式选择：
+
+```json
+{"argumentTypes":["int32[]"],"returnType":"int32","projection":{"arrayMaxLength":16}}
+```
+
+```json
+{"argumentTypes":["object"],"returnType":"int32","projection":{"object":{"namespace":"ReserveMaui","className":"OrderSnapshot","fields":["Quantity","UnitPrice"]}}}
+```
+
+其他必填 monoTarget 字段仍按上方完整示例填写。数组只接受一维 Int32、长度最多64；对象必须同程序集精确类型，最多8个显式实例Int32字段，不接受子类、静态字段或递归路径。运行时用 Mono API 获取类型/字段并在同步快照期间创建 pinned GC handle，finally释放，不猜对象布局。读取失败发出 managed-projection-error/partial，不改变业务参数/返回值；不保留跨调用对象身份。非泛型、ARM64、已加载Mono及allowRuntimeCompile边界保持。

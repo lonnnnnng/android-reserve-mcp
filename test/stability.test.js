@@ -169,7 +169,11 @@ test('连接中取消立即返回，其他握手等待者继续；退出不接�
 });
 
 test('不响应信号的握手和请求仍受总期限约束，连接清理不会遗漏transport', async () => {
-  const f = backendFixture(); await assert.rejects(f.backend.connect(), /启动与握手超时/); assert.ok(f.state.transportCloses > 0); await f.backend.close();
+  const f = backendFixture(); await assert.rejects(f.backend.connect(), /启动与握手超时/);
+  // long: 总期限也覆盖JAR校验，超时可能早于transport创建；只要求实际创建的资源全部释放。
+  assert.ok(f.state.clientCloses > 0); assert.equal(f.backend.connections.size, 0);
+  if (f.state.connects > 0) assert.ok(f.state.transportCloses > 0);
+  await f.backend.close();
   const request = backendFixture({ requestTimeoutMs: 60 }); request.release(); request.client.callTool = async () => new Promise(() => {});
   await assert.rejects(request.backend.call('search_android_classes', {}), /REA任务超时/); await request.backend.close();
 });

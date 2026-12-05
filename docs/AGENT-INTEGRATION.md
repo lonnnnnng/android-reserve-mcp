@@ -41,38 +41,31 @@ node /absolute/path/android-reserve-mcp/src/cli.js \
 
 ## OpenCode
 
-当前 OpenCode 配置使用 `mcp.servers`。可以运行命令添加本地服务：
+OpenCode 将服务直接放在 `mcp.android-reserve`，不要增加 `servers` 层。可在 `opencode.json` 或 `opencode.jsonc` 中配置：
 
-```zsh
-opencode mcp add android-reserve -- \
-  node /absolute/path/android-reserve-mcp/src/cli.js \
-  --allowedRoots /absolute/path/apk-projects \
-  --workspace /absolute/path/android-reserve-workspace
-```
-
-也可以在 `opencode.json` 或 `opencode.jsonc` 中手工配置：
-
-```jsonc
+```json
 {
-  "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "servers": {
-      "android-reserve": {
-        "type": "local",
-        "command": [
-          "node",
-          "/absolute/path/android-reserve-mcp/src/cli.js",
-          "--allowedRoots",
-          "/absolute/path/apk-projects",
-          "--workspace",
-          "/absolute/path/android-reserve-workspace"
-        ],
-        "timeout": 30000
-      }
+    "android-reserve": {
+      "type": "local",
+      "command": [
+        "node",
+        "/absolute/path/android-reserve-mcp/src/cli.js",
+        "--allowedRoots",
+        "/absolute/path/apk-projects"
+      ],
+      "timeout": 30000,
+      "environment": {
+        "REA_JADX_HEAP_MIB": "4096",
+        "REA_JADX_ACTIVE_PROCESSOR_COUNT": "2"
+      },
+      "enabled": true
     }
   }
 }
 ```
+
+配置后执行 `opencode mcp list` 验证连接。CLI 参数随客户端版本变化，添加命令以本机 `opencode mcp add --help` 为准。
 
 OpenCode 中工具通常会显示为 `android-reserve_*`。如果暂时不想让某个 Agent 使用它，可以通过 OpenCode 的 `tools` 或 Agent 级配置关闭 `android-reserve_*`，无需删除 MCP 连接。仓库内有可复制的 [examples/opencode.json](../examples/opencode.json)。
 

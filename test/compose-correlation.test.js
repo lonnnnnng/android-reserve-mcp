@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { composeChainMatches, composeExtendedChainMatches } from '../src/core/compose-correlation.js';
+import { composeChainMatches, composeExtendedChainMatches, correlateComposeCausal } from '../src/core/compose-correlation.js';
+
+import { composeCausalFixture } from './fixtures/compose-causal.js';
 
 function fixture({ derived = true } = {}) {
   const receiver = { objectId: 'counter' }, state = { objectId: 'state' };
@@ -24,51 +26,41 @@ test('Compose派生链要求同一receiver上的derived值', () => {
   assert.equal(composeChainMatches(fixture({ derived: false }), { requireDerived: true }), false);
 });
 
-test('Compose扩展链闭合多状态、导航和coroutine序列', () => {
-  const rows = [
-    { sequence: 1, event: 'java-enter', hookId: 'click', invocationId: 'click-1', correlation: { state: 'request' } },
-    { sequence: 2, event: 'java-enter', hookId: 'write', invocationId: 'write-1', parentInvocationId: 'click-1', arguments: [{ value: 1 }] },
-    { sequence: 3, event: 'java-enter', hookId: 'render', invocationId: 'render-1', arguments: [{ value: 1 }] },
-    { sequence: 4, event: 'java-enter', hookId: 'renderDerived', invocationId: 'derived-1', arguments: [{ value: 2 }] },
-    { sequence: 5, event: 'java-enter', hookId: 'multi', invocationId: 'multi-1' },
-    { sequence: 6, event: 'java-enter', hookId: 'click', invocationId: 'click-2', parentInvocationId: 'multi-1' },
-    { sequence: 7, event: 'java-enter', hookId: 'write', invocationId: 'write-2', parentInvocationId: 'click-2', arguments: [{ value: 2 }] },
-    { sequence: 8, event: 'java-enter', hookId: 'write', invocationId: 'write-3', parentInvocationId: 'multi-1', arguments: [{ value: 15 }] },
-    { sequence: 9, event: 'java-enter', hookId: 'render', invocationId: 'render-2', arguments: [{ value: 2 }] },
-    { sequence: 10, event: 'java-enter', hookId: 'renderDerived', invocationId: 'derived-2', arguments: [{ value: 4 }] },
-    { sequence: 11, event: 'java-enter', hookId: 'navigate', invocationId: 'navigate-1' },
-    { sequence: 12, event: 'java-enter', hookId: 'routeWrite', invocationId: 'route-1', parentInvocationId: 'navigate-1', arguments: [{ value: 'detail' }] },
-    { sequence: 13, event: 'java-enter', hookId: 'render', invocationId: 'render-3', arguments: [{ value: 2 }] },
-    { sequence: 14, event: 'java-enter', hookId: 'coroutine', invocationId: 'coroutine-1', arguments: [{ value: 2 }] },
-  ];
-  for (const row of rows.filter(row => row.event === 'java-enter' && row.invocationId)) {
-    rows.push({ sequence: rows.length + 1, event: 'java-exit', hookId: row.hookId, invocationId: row.invocationId, outcome: 'return' });
-  }
-  assert.equal(composeExtendedChainMatches(rows), true);
+
+test('Compose显式操作、状态对象及coroutine构成完整链', () => {
+  const report = correlateComposeCausal(composeCausalFixture());
+  assert.equal(report.status, 'passed', JSON.stringify(report.reasons));
+  assert.equal(report.operations.length, 3); assert.equal(report.chain.length, 7);
 });
 
-test('Compose扩展链缺少返回事件时保持未完成', () => {
-  const rows = [
-    { sequence: 1, event: 'java-enter', hookId: 'click', invocationId: 'click-1', correlation: { state: 'request' } },
-    { sequence: 2, event: 'java-enter', hookId: 'write', invocationId: 'write-1', parentInvocationId: 'click-1', arguments: [{ value: 1 }] },
-    { sequence: 3, event: 'java-enter', hookId: 'render', invocationId: 'render-1', arguments: [{ value: 1 }] },
-    { sequence: 4, event: 'java-enter', hookId: 'renderDerived', invocationId: 'derived-1', arguments: [{ value: 2 }] },
+test('Compose拒绝缺字段、跨对象、跨操作、乱序、重复、异常返回及旧协议', () => {
+  const mutations = [
+    rows => { delete rows[0].traceId; },
+    rows => { rows[1].traceId = 'another-trace'; },
+    rows => { rows[1].pid++; },
+    rows => { rows.find(r => r.hookId === 'render' && r.event === 'java-enter').receiverIdentity.objectId = 'unrelated-state'; },
+    rows => { rows.find(r => r.hookId === 'coroutineComplete' && r.event === 'java-enter').arguments[1].value = 'wrong-coroutine'; },
+    rows => { rows.find(r => r.hookId === 'coroutineComplete' && r.event === 'java-enter').arguments[0].value = 'operation-multi'; },
+    rows => { rows.find(r => r.hookId === 'coroutineComplete' && r.event === 'java-enter').arguments[2].value = '99'; },
+    rows => { rows[2].outcome = 'throw'; },
+    rows => { rows.splice(2, 1); },
+    rows => { [rows[0],rows[1]] = [rows[1],rows[0]]; },
+    rows => { rows.splice(2, 0, structuredClone(rows[1])); },
+    rows => { rows[1].parentInvocationId = 'other-call'; },
+    rows => { rows[0].partial = true; },
   ];
-  assert.equal(composeExtendedChainMatches(rows, { requireNavigation: false, requireMultiState: false, requireCoroutine: false }), false);
+  for (const mutate of mutations) { const rows = composeCausalFixture(); mutate(rows); assert.equal(composeExtendedChainMatches(rows), false, mutate.toString()); }
+  assert.equal(composeExtendedChainMatches(fixture()), false);
 });
 
-test('Compose扩展链拒绝错误导航目标', () => {
-  const rows = [
-    { sequence: 1, event: 'java-enter', hookId: 'click', invocationId: 'click-1', correlation: { state: 'request' } },
-    { sequence: 2, event: 'java-enter', hookId: 'write', invocationId: 'write-1', parentInvocationId: 'click-1', arguments: [{ value: 1 }] },
-    { sequence: 3, event: 'java-enter', hookId: 'render', invocationId: 'render-1', arguments: [{ value: 1 }] },
-    { sequence: 4, event: 'java-enter', hookId: 'renderDerived', invocationId: 'derived-1', arguments: [{ value: 2 }] },
-    { sequence: 5, event: 'java-enter', hookId: 'navigate', invocationId: 'navigate-1' },
-    { sequence: 6, event: 'java-enter', hookId: 'routeWrite', invocationId: 'route-1', parentInvocationId: 'navigate-1', arguments: [{ value: 'settings' }] },
-    { sequence: 7, event: 'java-enter', hookId: 'render', invocationId: 'render-2', arguments: [{ value: 2 }] },
-  ];
-  for (const row of rows.filter(row => row.event === 'java-enter')) {
-    rows.push({ sequence: rows.length + 1, event: 'java-exit', hookId: row.hookId, invocationId: row.invocationId, outcome: 'return' });
-  }
-  assert.equal(composeExtendedChainMatches(rows, { requireMultiState: false, requireCoroutine: false }), false);
+test('Compose拒绝操作返回前快照、错误调用帧、重复coroutine及坏事件结构',()=>{
+  for(const mutate of [
+    rows=>{const index=rows.findIndex(r=>r.hookId==='render'&&r.event==='java-enter');const moved=rows.splice(index,2);rows.unshift(...moved);rows.forEach((r,i)=>r.sequence=i+1);},
+    rows=>{rows.find(r=>r.hookId==='write'&&r.event==='java-enter').threadId=99;},
+    rows=>{rows.find(r=>r.hookId==='render'&&r.event==='java-exit').methodKey='other.method';},
+    rows=>{delete rows.find(r=>r.hookId==='render'&&r.event==='java-enter').parentInvocationId;},
+    rows=>{for(const row of rows)if(row.hookId.startsWith('coroutine')&&row.arguments)row.arguments[1].value='reused-coroutine';},
+    rows=>{rows[1].arguments[0].truncated=true;},
+    rows=>{rows[1].arguments={};}, rows=>{rows[1]=null;},
+  ]){const rows=composeCausalFixture();mutate(rows);assert.equal(correlateComposeCausal(rows).status,'partial');}
 });

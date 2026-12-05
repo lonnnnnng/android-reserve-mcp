@@ -1,0 +1,57 @@
+{
+  "maxEvents": 40,
+  "maxTrackedObjects": 32,
+  "objectTtlMs": 120000,
+  "smokeExpectedReplies": 2,
+  "smokeRequestHook": "submit",
+  "smokeReplyHook": "rendered",
+  "smokeExpectedReplyArgument": 2300,
+  "smokeTapSequence": [
+    {
+      "text": "CALCULATE OWNED ORDER"
+    }
+  ],
+  "javaHooks": [
+    {
+      "id": "submit",
+      "className": "owned.kmp.app.MainActivity",
+      "methodName": "submit",
+      "argumentTypes": [
+        "owned.kmp.OrderInput"
+      ],
+      "correlation": {
+        "group": "order",
+        "role": "request",
+        "argumentIndex": 0,
+        "multiReply": true
+      }
+    },
+    {
+      "id": "calculate",
+      "className": "owned.kmp.PricingKt",
+      "methodName": "calculateTotal",
+      "argumentTypes": [
+        "owned.kmp.OrderInput"
+      ],
+      "correlation": {
+        "group": "order",
+        "role": "reply",
+        "argumentIndex": 0
+      }
+    },
+    {
+      "id": "rendered",
+      "className": "owned.kmp.app.MainActivity",
+      "methodName": "rendered",
+      "argumentTypes": [
+        "owned.kmp.OrderInput",
+        "int"
+      ],
+      "correlation": {
+        "group": "order",
+        "role": "reply",
+        "argumentIndex": 0
+      }
+    }
+  ]
+}

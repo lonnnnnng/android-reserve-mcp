@@ -1,0 +1,289 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "publishedVersion": "0.5.4",
+  "delivery": "unreleased-working-tree",
+  "device": {
+    "model": "POCO_F2_Pro",
+    "serial": "31936bb6",
+    "android": 16,
+    "abi": "arm64-v8a",
+    "fridaServer": "17.23.2"
+  },
+  "localChecks": {
+    "tests": {
+      "passed": 128,
+      "failed": 0
+    },
+    "syntax": "passed",
+    "tarballProtocol": "passed",
+    "topLevelTools": 20,
+    "fullInstallBindings": "not-rerun",
+    "pack": {
+      "status": "passed",
+      "files": 105
+    }
+  },
+  "evidence": [
+    {
+      "path": "output/compose-causal-20261205/run2/validation.json",
+      "sha256": "32a240a71f90a4c5c0100755d8a5794902188511a617f69aa7b367be0aa68552",
+      "bytes": 59769,
+      "scope": "compose-owned-v1",
+      "outcome": "passed",
+      "pid": 13760,
+      "events": 76,
+      "alive": true,
+      "cleanup": true,
+      "artMethodRestored": true
+    },
+    {
+      "path": "output/compose-causal-20261205/run3/validation.json",
+      "sha256": "aa3cf9b3489845837bd8fc7953574b317a6bed932bbfa1dab3fc57bed6d4688d",
+      "bytes": 63382,
+      "scope": "compose-owned-v1",
+      "outcome": "passed",
+      "pid": 14329,
+      "events": 76,
+      "alive": true,
+      "cleanup": true,
+      "artMethodRestored": true
+    },
+    {
+      "path": "output/compose-causal-20261205/run4/validation.json",
+      "sha256": "9d193953492085709ac9673741a37356107fd1ea84834ad1907cbe90d035d763",
+      "bytes": 63382,
+      "scope": "compose-owned-v1",
+      "outcome": "passed",
+      "pid": 14465,
+      "events": 76,
+      "alive": true,
+      "cleanup": true,
+      "artMethodRestored": true
+    },
+    {
+      "path": "output/rn-causal-20261205/run4/evidence.json",
+      "sha256": "2d72cf03dd7dd8576441740dd08bd1547d2ecc6e29e9ad95d30fe3c520dbcfc5",
+      "bytes": 4642,
+      "scope": "rn-owned-v2",
+      "outcome": "passed",
+      "pid": 16651,
+      "operationId": "rn-operation-99099425",
+      "events": 6,
+      "edges": 5
+    },
+    {
+      "path": "output/rn-causal-20261205/run5/evidence.json",
+      "sha256": "59e9695294f21b50402f9b966843b1bde55e9ca194be788c5e96b0df6b2e7daa",
+      "bytes": 4642,
+      "scope": "rn-owned-v2",
+      "outcome": "passed",
+      "pid": 16914,
+      "operationId": "rn-operation-16888608",
+      "events": 6,
+      "edges": 5
+    },
+    {
+      "path": "output/rn-causal-20261205/run6/evidence.json",
+      "sha256": "3d3e85d8daabfb88a7f1a70b9331cfbf9abee508362d1cb0d8cb4cff522b7970",
+      "bytes": 4642,
+      "scope": "rn-owned-v2",
+      "outcome": "passed",
+      "pid": 17170,
+      "operationId": "rn-operation-16057950",
+      "events": 6,
+      "edges": 5
+    },
+    {
+      "path": "output/kmp-business-20261205/runtime3/validation.json",
+      "sha256": "57d9e80f7120667fa6e7e285226af3f75c5deaf70a48eb9c38c3563e11d61c91",
+      "bytes": 12980,
+      "scope": "kmp-shared-worker-ui-object-identity",
+      "outcome": "passed"
+    },
+    {
+      "path": "output/kmp-business-20261205/static-validation.json",
+      "sha256": "93262816c23f3b44242d99e8b079c8482dcfb15b1218242da47e49a2c6f57dc7",
+      "bytes": 2448,
+      "scope": "kmp-static-callsite",
+      "outcome": "passed"
+    },
+    {
+      "path": "output/r8-multidex-20261205/validation.json",
+      "sha256": "3dee388e48adc31008a5fe6b80ff73c08465795636bcb10843ddc0bbd438f10b",
+      "bytes": 3730,
+      "scope": "r8-9.1.29-owned-production-shape",
+      "outcome": "passed"
+    },
+    {
+      "path": "output/framework-causal-final-20261205/validation.json",
+      "sha256": "8ebca88f2c1bdb127163b8517423f0ddfdbdd58c72bd4a4d80f236b8a59357b3",
+      "bytes": 2598,
+      "scope": "formal-action-six-captures",
+      "outcome": "passed"
+    },
+    {
+      "path": "output/acceptance-20261205/release-validation.json",
+      "sha256": "6623c78928c42571b6925883a24f5809cb2f1d85186f94d9401652ef50b07371",
+      "bytes": 508,
+      "scope": "installed-tarball-protocol",
+      "outcome": "passed"
+    },
+    {
+      "path": "output/maui-schema-20261205/array-runtime-final/validation.json",
+      "sha256": "8da0d791b84a7a0795e154a9d339385c7b3605ad73e9d646c07a23a1b78395c0",
+      "bytes": 26524,
+      "scope": "mono-explicit-schema",
+      "outcome": "passed",
+      "validated": true,
+      "enters": 12,
+      "exits": 12,
+      "projectionErrors": 0
+    },
+    {
+      "path": "output/maui-schema-20261205/object-runtime-final/validation.json",
+      "sha256": "a65ad10fdcd3a76843825fbfcdb81a5e1390515fae28ddacfda090f088b322e9",
+      "bytes": 27603,
+      "scope": "mono-explicit-schema",
+      "outcome": "passed",
+      "validated": true,
+      "enters": 12,
+      "exits": 12,
+      "projectionErrors": 0
+    },
+    {
+      "path": "output/maui-schema-20261205/negative-runtime/validation.json",
+      "sha256": "1a5105bfc4734d07fec7a6f8e0cf66a1369f99683822673ebfa123589f79e4aa",
+      "bytes": 7212,
+      "scope": "mono-explicit-schema",
+      "outcome": "expected-rejection",
+      "validated": true,
+      "enters": 0,
+      "exits": 0,
+      "projectionErrors": 12
+    }
+  ],
+  "reproductionInputs": [
+    {
+      "path": "output/compose-causal-20261205/source-manifest.json",
+      "sha256": "60e43ffeca5040e60a150905fd9abbd54d42acb1ca71002326ef1c32be253bda",
+      "bytes": 635,
+      "scope": "reproduction-input",
+      "outcome": "retained"
+    },
+    {
+      "path": "output/compose-causal-20261205/app/build/outputs/apk/debug/app-debug.apk",
+      "sha256": "ac71cb0ba1ce7b5949b99e7af2391f8151a757f1b8e2addbc8827c64310558fc",
+      "bytes": 11530527,
+      "scope": "reproduction-input",
+      "outcome": "retained"
+    },
+    {
+      "path": "output/rn-source-20261205/packages/rn-tester/android/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk",
+      "sha256": "bf0b6bac4066ce0cbaeb3d2b0345f66a6a14b3eb6b02a0545311d0ba04ac44af",
+      "bytes": 49882632,
+      "scope": "reproduction-input",
+      "outcome": "retained"
+    },
+    {
+      "path": "output/rn-source-20261205/yarn.lock",
+      "sha256": "06954d2409f8cdf846270eca961dee3ab7aaeb1c29c3b009dcb68640589f3216",
+      "bytes": 451887,
+      "scope": "reproduction-input",
+      "outcome": "retained"
+    },
+    {
+      "path": "output/kmp-business-20261205/app/build/outputs/apk/debug/app-debug.apk",
+      "sha256": "f3a6a608754147cd8eff2ab30ea7215713fb4f5d46fd6959a05ff7d705bd895f",
+      "bytes": 877743,
+      "scope": "reproduction-input",
+      "outcome": "retained"
+    },
+    {
+      "path": "output/maui-schema-20261205/bin/Release/net10.0-android/android-arm64/com.companyname.reservemaui-Signed.apk",
+      "sha256": "81acd51bc8612d47f586470b544c176f667837de3bbc6f16c0dca5ad28f22439",
+      "bytes": 18382831,
+      "scope": "reproduction-input",
+      "outcome": "retained"
+    },
+    {
+      "path": "scripts/fixtures/rn-dependencies-20261205.patch",
+      "sha256": "754a6df5cd9cd889bdeedd8dcde2b32840c23e0692d38a6ea9a876a7bb4ff374",
+      "bytes": 14137,
+      "scope": "reproduction-input",
+      "outcome": "retained"
+    },
+    {
+      "path": "examples/fixtures/compose/trace-config.json",
+      "sha256": "f380d14056b597d3143abab435149b1cead97b73e7573890b7762873d62e8feb",
+      "bytes": 1925,
+      "scope": "reproduction-input",
+      "outcome": "retained"
+    },
+    {
+      "path": "examples/fixtures/kmp/trace-config.json",
+      "sha256": "6116340ed27b3cb8b73f6545550e845e39cfbfc613cc5188c0f7505f5dd26137",
+      "bytes": 1222,
+      "scope": "reproduction-input",
+      "outcome": "retained"
+    },
+    {
+      "path": "examples/fixtures/maui-array-config.json",
+      "sha256": "7fa9c3c851082844be1c6dc00dba5b8ead065a1d155d74d84a6351839143c190",
+      "bytes": 544,
+      "scope": "reproduction-input",
+      "outcome": "retained"
+    },
+    {
+      "path": "examples/fixtures/maui-object-config.json",
+      "sha256": "6599f6ab0767133709ef7fd5d41c66827c00fa21bd20150b1724899a3efcdb87",
+      "bytes": 738,
+      "scope": "reproduction-input",
+      "outcome": "retained"
+    }
+  ],
+  "retainedFailures": [
+    {
+      "path": "output/compose-causal-20261205/run1/validation.json",
+      "sha256": "ff76f5667ed1263bbfb4858f928abd3f9bdba9b7c131b2381ea0807fd72b2c87",
+      "bytes": 1066,
+      "scope": "frida-server-not-running",
+      "outcome": "failed-before-capture"
+    },
+    {
+      "path": "output/kmp-business-20261205/runtime/validation.json",
+      "sha256": "7c2e8bc6ebfb3c07ddd83af81dde383018e9e1544e39208b9ef9ec8b5c41264c",
+      "bytes": 4235,
+      "scope": "uppercase-ui-selector",
+      "outcome": "failed-before-input"
+    }
+  ],
+  "historicalInterpretation": {
+    "index": "docs/evidence/stability-20261115.json",
+    "composeExtended": "legacy fixture scenario checks; not compose-owned-v1",
+    "rnCausal": "two independent segments; not rn-owned-v2",
+    "rawEvidenceModified": false
+  },
+  "remaining": [
+    "real-third-party-production APK/mapping corpus and multiple R8 versions",
+    "WebView repeated public-network stability, TWA and full JS-Java business causality",
+    "arbitrary Compose/RN semantic recovery",
+    "Mono recursive objects, byref, generics, structs, CoreCLR and NativeAOT",
+    "Godot C# and version matrix: .NET Editor unavailable"
+  ],
+  "excludedByUser": [
+    "cross-device/ROM regression",
+    "silent injection into third-party RN APKs"
+  ],
+  "paused": [
+    "Unity",
+    "Unreal",
+    "HarmonyOS NEXT"
+  ],
+  "cleanup": {
+    "testAppsStopped": true,
+    "metroStopped": true,
+    "ownedFridaServerStopped": true,
+    "ownedReverseRemoved": true
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "maxEvents": 50,
+  "monoTarget": {
+    "assemblyName": "ReserveMaui",
+    "namespace": "ReserveMaui",
+    "className": "App",
+    "methodName": "PriceOwned",
+    "argumentTypes": [
+      "object"
+    ],
+    "returnType": "int32",
+    "instance": true,
+    "allowRuntimeCompile": true,
+    "projection": {
+      "object": {
+        "namespace": "ReserveMaui",
+        "className": "OrderSnapshot",
+        "fields": [
+          "Quantity",
+          "UnitPrice"
+        ]
+      }
+    }
+  },
+  "expectedReturnValue": 2500,
+  "expectedArguments": [
+    {
+      "kind": "object",
+      "className": "ReserveMaui.OrderSnapshot",
+      "fields": {
+        "Quantity": 2,
+        "UnitPrice": 1250
+      }
+    }
+  ],
+  "expectedCalls": 12
+}

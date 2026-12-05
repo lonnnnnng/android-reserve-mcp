@@ -1,5 +1,7 @@
 # android-reserve-mcp
 
+> Unreleased working-tree changes and verification: [current increment](docs/CURRENT-INCREMENT.md). The published npm version remains 0.5.4.
+
 [中文版](README.md)
 
 ## What It Is
@@ -38,8 +40,8 @@ Current release: `0.5.4`.
 - Associate a same-session CDP `scriptId` with script SHA, AST data, and network requests.
 - Run bounded analysis for Hermes, Flutter, ILSpy, Godot, IL2CPP, Ark, and other fixed engine adapters, preserving version and compatibility warnings.
 - The owned Flutter R8 fixture covers primitive/object MethodChannel replies and multiple EventChannel sink replies.
-- The owned Compose fixture covers click → state write → recomposition/derived state, multi-state updates, navigation, and coroutine chains through an MCP matcher.
-- The owned RN fixture covers `JSI_CALL_ID → native marker → Fabric event ID → render sequence`.
+- The unreleased owned Compose v1 fixture binds operation IDs, state object identities and coroutine IDs across click → state write → recomposition/derived state, multi-state updates, navigation, and coroutine chains through an MCP matcher.
+- The unreleased owned RN v2 fixture covers `JSI call → C++ marker → JS echo → Fabric event → JS acknowledgment → commit`.
 - The owned KMP business app links `commonMain` code to Android UI, logcat, and JADX evidence.
 
 ### Evidence and job management
@@ -54,7 +56,7 @@ Each top-level tool selects an operation through an `action` field. The number o
 
 | Tool | Main actions | What it does |
 | --- | --- | --- |
-| `doctor` | `deep` | Checks paths and dependencies; deep mode imports bindings, compiles a Java template, and handshakes with REA |
+| `doctor` | `deep: true` option | Checks paths and dependencies; deep mode imports bindings, compiles a Java template, and handshakes with REA |
 | `apk` | `inspect`, `signature`, `manifest` | Reads APK ZIP, DEX, ABI, signature, manifest, and hashes |
 | `decode` | `jadx`, `apktool`, `both` | Exports Java, resources, and smali into an isolated task directory |
 | `dex` | `classes`, `class`, `method`, `references`, `kotlin` | Queries DEX, references, Kotlin metadata, Compose candidates, and annotations |
@@ -67,7 +69,7 @@ Each top-level tool selects an operation through an `action` field. The number o
 | `native` | `elf`, `jni`, `open`, `functions`, `function`, `references`, `callers`, `callees`, `providers` | Analyzes ELF/JNI, Native functions, and call relationships |
 | `artifact` | `inspect`, `extract` | Identifies artifacts, nested packages, ABIs, framework candidates, and targeted extracts |
 | `script` | `index`, `format`, `map` | Statically indexes JS/TS/JSX/Flow functions, call sites, and source maps |
-| `framework` | `engines`, `probe`, `analyze`, `channels` | Runs fixed Hermes, Flutter, ILSpy, Godot, and related framework adapters |
+| `framework` | `engines`, `probe`, `analyze`, `channels`, `correlate` | Runs fixed Hermes, Flutter, ILSpy, Godot, and related framework adapters |
 | `device` | `list`, `inspect`, `packages`, `processes`, `logcat` | Reads an explicitly selected ADB device |
 | `frida` | `devices`, `processes`, `attach`, `spawn`, `load`, `runtime`, `java-methods`, `trace-java`, `trace-java-group`, `trace-mono`, `trace-jni`, `trace-native`, `resume`, `status`, `unload`, `close` | Observes Java, JNI, Native, Mono, and Promise boundaries |
 | `rebuild` | `build`, `sign` | Rebuilds apktool projects, zipaligns, signs, and verifies artifacts |
@@ -165,7 +167,7 @@ npm run smoke:release:full
 - Flutter typed bridge, EventChannel, and Compose multi-chain evidence is limited to the verified POCO F2 Pro / Android 16 / ARM64 / Frida tuple and owned fixtures.
 - Third-party RN APKs are read-only when an inspector is open; otherwise they return `unsupported`. No silent JS or Frida injection is performed.
 - Compose matching depends on explicit hooks and owned business markers; it is not a generic Compose semantic recovery engine.
-- Mono covers loaded Mono, ARM64, non-generic narrow ABI methods only. Arrays/objects, CoreCLR, NativeAOT, byref, and complex managed types are unsupported.
+- Mono covers loaded Mono, ARM64, non-generic narrow ABI methods only. Unreleased changes add explicit bounded int[] and Int32-field object projection. CoreCLR, NativeAOT, byref, recursive objects, and complex managed types remain unsupported.
 - Hermes HBC99 requires an explicit experimental flag. Full Hermes version coverage, source recovery, and `.then()` causality are not guaranteed.
 - WebView work requires debugging to be enabled. Public-network stability, TWA, full Service Worker semantics, and cross-session JS → Java causality are not guaranteed.
 - Unity, Unreal, and HarmonyOS NEXT are paused. Godot C# and multi-version matrices are not complete.

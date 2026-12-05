@@ -1,5 +1,7 @@
 # android-reserve-mcp
 
+> 未发布的工作树增量与验收见[当前进展](docs/CURRENT-INCREMENT.md)，npm 已发布版本仍为 0.5.4。
+
 [English](README.en.md)
 
 ## 是什么
@@ -38,8 +40,8 @@
 - 将同一 CDP `scriptId` 关联到脚本 SHA、AST 和网络请求。
 - 对 Hermes、Flutter、ILSpy、Godot、IL2CPP、Ark 等固定引擎执行有界分析，并保留版本/兼容警告。
 - 自有 Flutter R8 fixture 已验证 primitive/object MethodChannel 和 EventChannel sink 多回复。
-- 自有 Compose fixture 已验证点击→状态写入→重组/派生、多状态、导航和 coroutine MCP 多链。
-- 自有 RN fixture 已验证 `JSI_CALL_ID → native marker → Fabric event ID → render sequence`。
+- 未发布 Compose v1 fixture 用操作 ID、状态对象身份和 coroutine ID 验证点击→状态写入→重组/派生、多状态、导航和 coroutine MCP 多链。
+- 未发布 RN v2 fixture 在同一次操作中验证 `JSI call → C++ marker → JS echo → Fabric event → JS acknowledgment → commit`。
 - 自有 KMP business App 已完成 `commonMain` 到 Android UI/logcat/JADX 的回链。
 
 ### 证据和任务管理
@@ -54,7 +56,7 @@
 
 | 工具 | 主要 action | 能做什么 |
 | --- | --- | --- |
-| `doctor` | `deep` | 检查路径、依赖和允许目录；深度模式实际导入 binding、编译 Java 模板、握手 REA |
+| `doctor` | `deep: true` 参数 | 检查路径、依赖和允许目录；深度模式实际导入 binding、编译 Java 模板、握手 REA |
 | `apk` | `inspect`、`signature`、`manifest` | 读取 APK ZIP、DEX、ABI、签名、Manifest 和哈希 |
 | `decode` | `jadx`、`apktool`、`both` | 导出 Java、资源和 smali 到独立任务目录 |
 | `dex` | `classes`、`class`、`method`、`references`、`kotlin` | 查询 DEX、引用、Kotlin metadata、Compose 候选和注解 |
@@ -67,7 +69,7 @@
 | `native` | `elf`、`jni`、`open`、`functions`、`function`、`references`、`callers`、`callees`、`providers` | 分析 ELF/JNI、Native 函数和调用关系 |
 | `artifact` | `inspect`、`extract` | 识别产物、嵌套包、ABI、框架候选并定向提取 |
 | `script` | `index`、`format`、`map` | 静态索引 JS/TS/JSX/Flow 函数、调用点和 source map |
-| `framework` | `engines`、`probe`、`analyze`、`channels` | 调用固定 Hermes、Flutter、ILSpy、Godot 等框架分析器 |
+| `framework` | `engines`、`probe`、`analyze`、`channels`、`correlate` | 调用固定 Hermes、Flutter、ILSpy、Godot 等框架分析器 |
 | `device` | `list`、`inspect`、`packages`、`processes`、`logcat` | 只读访问明确 serial 的 ADB 设备 |
 | `frida` | `devices`、`processes`、`attach`、`spawn`、`load`、`runtime`、`java-methods`、`trace-java`、`trace-java-group`、`trace-mono`、`trace-jni`、`trace-native`、`resume`、`status`、`unload`、`close` | 运行 Java/JNI/Native/Mono 和 Promise 边界观测 |
 | `rebuild` | `build`、`sign` | 重建 apktool 工程、zipalign、签名和复验 |
@@ -165,7 +167,7 @@ npm run smoke:release:full
 - Flutter typed bridge、EventChannel 和 Compose 多链只在已验证的 POCO F2 Pro / Android 16 / ARM64 / Frida tuple 与自有 fixture 上成立。
 - RN 第三方 APK 只支持开放 inspector 的只读探测；未开放时返回 `unsupported`，不做静默 JS/Frida 注入。
 - Compose matcher 依赖显式 hooks 和自有业务 marker，不能泛化任意 Compose 应用。
-- Mono 只覆盖已加载 Mono、ARM64、非泛型窄 ABI；数组/对象、CoreCLR、NativeAOT、byref 和复杂结构不支持。
+- Mono 只覆盖已加载 Mono、ARM64、非泛型窄 ABI；未发布增量仅支持显式有界 int[]/Int32字段对象投影；CoreCLR、NativeAOT、byref、递归对象和复杂结构不支持。
 - Hermes HBC99 需要显式实验开关；任意版本的 Hermes、完整 JS 源码恢复和 `.then()` 因果不保证。
 - WebView 必须已开放调试；公网网络稳定性、TWA、Service Worker 全量语义和跨会话 JS→Java 因果不保证。
 - Unity、Unreal、HarmonyOS NEXT 当前暂缓；Godot C# 和多版本矩阵仍未完成。

@@ -8,6 +8,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { run, checked, tool } from '../src/core/process.js';
 import { VERSION } from '../src/version.js';
+import { rnCausalFixture } from './fixtures/rn-causal.js';
 
 const cli = fileURLToPath(new URL('../src/cli.js', import.meta.url));
 
@@ -46,6 +47,14 @@ test('真实 stdio 握手、分组工具、APK/Manifest任务、分页及错误�
       }
       throw new Error('任务超时');
     };
+    const frameworkSchema = list.tools.find(tool => tool.name === 'framework').inputSchema;
+    assert.ok(frameworkSchema.properties.action.enum.includes('correlate'));
+    const capture = path.join(root, 'rn-capture.json');
+    await fs.writeFile(capture, JSON.stringify({ events: rnCausalFixture() }));
+    const correlation = await call('framework', { action: 'correlate', profile: 'react-native', path: capture });
+    assert.equal((await wait(correlation.id)).state, 'succeeded');
+    const correlated = JSON.parse((await call('artifacts', { action: 'read', jobId: correlation.id, path: 'result.json' })).text);
+    assert.equal(correlated.status, 'passed'); assert.equal(correlated.chain.length, 5);
     const inspect = await call('apk', { action: 'inspect', path: apk });
     assert.equal((await wait(inspect.id)).state, 'succeeded');
     const read = await call('artifacts', { action: 'read', jobId: inspect.id, path: 'result.json', limit: 4000 });

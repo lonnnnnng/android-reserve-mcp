@@ -1,0 +1,83 @@
+{
+  "maxEvents": 150,
+  "maxTrackedObjects": 32,
+  "objectTtlMs": 120000,
+  "javaHooks": [
+    {
+      "id": "operation",
+      "className": "dev.androidreserve.compose.OwnedCounter",
+      "methodName": "operate",
+      "argumentTypes": [
+        "java.lang.String",
+        "java.lang.String"
+      ],
+      "captureReceiver": true
+    },
+    {
+      "id": "write",
+      "className": "dev.androidreserve.compose.OwnedState",
+      "methodName": "write",
+      "argumentTypes": [
+        "java.lang.String",
+        "java.lang.String"
+      ],
+      "captureReceiver": true
+    },
+    {
+      "id": "render",
+      "className": "dev.androidreserve.compose.OwnedState",
+      "methodName": "rendered",
+      "argumentTypes": [
+        "java.lang.String",
+        "java.lang.String"
+      ],
+      "captureReceiver": true
+    },
+    {
+      "id": "derived",
+      "className": "dev.androidreserve.compose.OwnedCounter",
+      "methodName": "derivedRendered",
+      "argumentTypes": [
+        "java.lang.String",
+        "int"
+      ],
+      "captureReceiver": true
+    },
+    {
+      "id": "coroutineStart",
+      "className": "dev.androidreserve.compose.OwnedState",
+      "methodName": "coroutineStarted",
+      "argumentTypes": [
+        "java.lang.String",
+        "java.lang.String",
+        "java.lang.String"
+      ],
+      "captureReceiver": true
+    },
+    {
+      "id": "coroutineComplete",
+      "className": "dev.androidreserve.compose.OwnedState",
+      "methodName": "coroutineCompleted",
+      "argumentTypes": [
+        "java.lang.String",
+        "java.lang.String",
+        "java.lang.String"
+      ],
+      "captureReceiver": true
+    }
+  ],
+  "smokeExpectedReplies": 0,
+  "smokeComposeExtended": true,
+  "smokeTapIntervalMs": 1600,
+  "smokeTapSequence": [
+    {
+      "text": "Increment owned state"
+    },
+    {
+      "text": "Update multi state"
+    },
+    {
+      "text": "Navigate detail"
+    }
+  ]
+}

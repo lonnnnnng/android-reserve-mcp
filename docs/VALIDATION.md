@@ -1,5 +1,7 @@
 # 验证记录
 
+> 2026-12-05 更正与增量见 [CURRENT-INCREMENT.md](CURRENT-INCREMENT.md)：旧 RN 两段 matcher、旧 Compose 值/顺序 matcher 的历史通过不等于新协议因果闭合。当前源码未发布，旧原始证据保持不变。
+
 日期：2026-11-15；宿主macOS arm64。`v0.5.4`已通过 GitHub Release 发布，npm 发布由用户手动执行；以下保留历史版本验证，并以[本轮进展](CURRENT-INCREMENT.md)记录当前证据。
 
 ## `v0.5.4` Release 验证

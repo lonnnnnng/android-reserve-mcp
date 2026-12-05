@@ -1,5 +1,7 @@
 # 实施进展
 
+> 2026-12-05 更正与增量见 [CURRENT-INCREMENT.md](CURRENT-INCREMENT.md)：旧 RN 两段 matcher、旧 Compose 值/顺序 matcher 的历史通过不等于新协议因果闭合。当前源码未发布，旧原始证据保持不变。
+
 截至2026-11-15，GitHub Release为`v0.5.4`，npm `0.5.4`按本次交付命令发布。动态关联、Mono方法观测、RN新架构 fixture、KMP publication、Godot双脚本和 Compose 扩展增量已通过对应证据；确切证据与仍未完成项以[本轮进展](CURRENT-INCREMENT.md)为准。下文保留历史发行快照，不能替代最新增量状态。
 
 ## 本批已落地
@@ -49,7 +51,7 @@ Java/APK/资源/重建签名、mapping、JS AST/source map、独占Native target
 | Lynx/NativeScript | 专用codec/snapshot格式、版本路由、完整桥接 | 容器/JS/DEX/Native |
 | Web混合/PWA/TWA | 框架插件注册与完整路由、公网网络稳定性、SW/cache、系统浏览器独立上下文 | 已开放WebView/CDP、静态注解、已知Java桥接重载；官方样本单次公网200/正文通过，复验有pending超时 |
 | JNI/loader | 全部JNI表/ABI/CheckJNI、完整当前绑定快照、未知loader、异步传播 | 标准入口未来事件、RVA、BaseDex唯一selector |
-| MAUI | 更多真实MAUI APK、多runtime索引/布局、long/float/array/object ABI、AOT地址/元数据关联 | 真实MAUI10 APK→122程序集→88引用ILSpy，同包真机按钮返回46；自有NoInlining Int32/string/bool动态样本 |
+| MAUI | 更多真实MAUI APK、多runtime索引/布局、array/object更广ABI、AOT地址/元数据关联 | 真实MAUI10 APK→122程序集→88引用ILSpy，同包真机按钮返回46；自有NoInlining Int32/string/bool动态样本 |
 | Godot | 更多Godot版本/C#资源图 | 已验收Godot4.3双GDScript/双场景fixture；不在本次暂缓范围 |
 | 工程完整性 | 更全面格式/版本矩阵、深度doctor、更多Linux真实引擎验收 | 当前路径级doctor、固定依赖和自有样本 |
 

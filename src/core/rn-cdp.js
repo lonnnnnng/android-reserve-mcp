@@ -44,27 +44,30 @@ export function classifyRnThirdPartyTarget({ page, scriptCount = 0, debuggable =
   return { status: scriptCount === 1 && debuggable !== false ? 'open-debug-session' : 'partial', reason: 'open-rn-debug-inspector', scriptCount, bridgeless, injection: { attempted: false, policy: 'debug-session-only' }, limitation: '只证明目标自行开放的debug inspector可读；不代表任意第三方APK自动注入或完整原生因果' };
 }
 
-// long: 自有 fixture 才能提供跨 JS、C++、Fabric 和重组的显式 ID；缺一段就降级，不能按时间或 UI 文本猜因果。
-export function correlateRnNativeFabricCausal({ jsiCallId, nativeMarker, fabricEventId, renderSequenceBefore, renderSequenceAfter }) {
-  const callId = String(jsiCallId || '');
-  const marker = String(nativeMarker || '');
-  const eventId = String(fabricEventId || '');
-  const before = Number(renderSequenceBefore);
-  const after = Number(renderSequenceAfter);
-  const validId = value => /^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$/.test(value);
-  const validSequence = Number.isSafeInteger(before) && Number.isSafeInteger(after) && after > before;
-  const reasons = [];
-  if (!validId(callId)) reasons.push('jsi-call-id-invalid');
-  if (marker !== `RN_NATIVE_MARKER:${callId}`) reasons.push('native-marker-mismatch');
-  if (!/^fabric-event-[A-Za-z0-9._:-]{1,127}$/.test(eventId)) reasons.push('fabric-event-id-invalid');
-  if (!validSequence) reasons.push('render-sequence-not-increasing');
-  return {
-    status: reasons.length === 0 ? 'passed' : 'partial',
-    reasons,
-    chain: reasons.length === 0 ? [
-      { from: 'jsi-call', id: callId, to: 'native-marker', marker },
-      { from: 'fabric-event', id: eventId, to: 'render-sequence', before, after },
-    ] : [],
-    limitation: '仅适用于主动提供显式 marker 的自有 RN fixture；第三方 APK 不按时间、PID 或 UI 文本推断因果',
-  };
+// long: 仅同一采集窗口中按相同操作ID串联原始分层事件；旧两段汇总缺少中间证据时不再通过。
+export function correlateRnNativeFabricCausal(input = {}) {
+  const events = input.events, reasons = [], chain = [];
+  const fail = reason => { if (!reasons.includes(reason)) reasons.push(reason); };
+  const stages = ['jsi-call', 'native-marker', 'native-echo', 'fabric-event', 'fabric-ack', 'render-commit'];
+  if (!Array.isArray(events) || events.length !== stages.length) return { status: 'partial', partial: true, reasons: ['explicit-stage-events-required'], chain, contract: 'rn-owned-v2' };
+  const first = events[0] || {}, operationId = first.operationId;
+  if (!/^rn-operation-[1-9][0-9]{0,9}$/.test(operationId || '') || Number(operationId.slice(13)) >= 1073741824) fail('operation-id-invalid');
+  if (!/^[A-Za-z0-9][A-Za-z0-9:._-]{2,199}$/.test(first.captureId || '') || !Number.isSafeInteger(first.pid) || first.pid < 1) fail('capture-or-process-missing');
+  let previous = -1;
+  for (let i = 0; i < events.length; i++) {
+    const row = events[i];
+    if (!row || row.stage !== stages[i]) { fail('missing-duplicate-or-out-of-order-stage'); continue; }
+    if (row.operationId !== operationId) fail('operation-id-mismatch');
+    if (row.captureId !== first.captureId || row.pid !== first.pid) fail('mixed-capture-or-process');
+    if (!Number.isSafeInteger(row.sequence) || row.sequence <= previous) fail('event-sequence-invalid');
+    previous = row.sequence;
+    if (row.partial) fail('capture-incomplete');
+    if (row.stage === 'native-marker' && row.marker !== 'RN_NATIVE_MARKER:' + operationId) fail('native-marker-mismatch');
+    if (row.stage === 'fabric-event' && (!Number.isSafeInteger(row.viewId) || row.viewId < 1)) fail('fabric-view-missing');
+    if (row.stage === 'render-commit' && (!Number.isSafeInteger(row.commitSequence) || row.commitSequence <= 0)) fail('render-commit-missing');
+    if (i) chain.push({ from: stages[i - 1], to: row.stage, operationId, fromSequence: events[i - 1]?.sequence, toSequence: row.sequence });
+  }
+  return { status: reasons.length ? 'partial' : 'passed', partial: reasons.length > 0, contract: 'rn-owned-v2', reasons,
+    scope: { captureId: first.captureId, pid: first.pid }, operationId, chain: reasons.length ? [] : chain,
+    limitation: '仅校验自有fixture单次操作的JSI回显、Fabric原生属性事件、JS回执与提交证据；不推断第三方因果或任意Fabric内部图' };
 }

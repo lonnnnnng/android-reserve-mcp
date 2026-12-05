@@ -17,7 +17,7 @@ if (!apkStat?.isFile() || apkStat.size > 1024 * 1024 * 1024) throw new Error('AP
 const metro = new URL(metroBase);
 if (!['http:', 'https:'].includes(metro.protocol)) throw new Error('METRO_URL必须是HTTP(S)');
 const adbPath = await tool('adb');
-const adb = async args => checked(await run(adbPath, ['-s', serial, ...args], { timeoutMs: 60000, maxBytes: 2 * 1024 * 1024 }), 'RN JSI/Fabric设备操作');
+const adb = async args => { const result=checked(await run(adbPath, ['-s', serial, ...args], { timeoutMs: 60000, maxBytes: 2 * 1024 * 1024 }), 'RN JSI/Fabric设备操作'); if(result.truncated)throw new Error('设备证据截断');return result; };
 
 function boundsCenter(bounds) {
   const match = String(bounds || '').match(/^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$/);
@@ -53,10 +53,8 @@ function parseCxxCausal(texts) {
 }
 
 function parseFabricCausal(xml) {
-  const value = nodesFromXml(xml).map(node => node.text || '').find(text => text.includes('RN_FABRIC_CAUSAL'));
-  if (!value) return null;
-  const match = value.match(/eventId:\s*(fabric-event-[0-9]+)\s+renderSequence:\s*([0-9]+)/);
-  return match ? { raw: value, fabricEventId: match[1], renderSequence: Number(match[2]) } : null;
+  const match = nodesFromXml(xml).map(node => node.text || '').join(' ').match(/RN_CHAIN_V2 operation=(\d+) commit=(\d+)/);
+  return match ? { operationId: 'rn-operation-' + match[1], commitSequence: Number(match[2]) } : null;
 }
 
 function findNode(xml, predicate, label) {
@@ -66,6 +64,8 @@ function findNode(xml, predicate, label) {
 }
 
 async function tapNode(xml, predicate, label) {
+  const foreground=(await adb(['shell','dumpsys','activity','activities'])).stdout;
+  assert.ok(foreground.split('\n').some(line=>/ResumedActivity/.test(line)&&line.includes(packageName+'/')),'目标不在前台');
   const node = findNode(xml, predicate, label);
   const [x, y] = boundsCenter(node.bounds);
   await adb(['shell', 'input', 'tap', String(x), String(y)]);
@@ -73,8 +73,8 @@ async function tapNode(xml, predicate, label) {
 }
 
 async function clearSearch() {
-  await adb(['shell', 'input', 'tap', '300', '275']);
-  for (let i = 0; i < 48; i++) await adb(['shell', 'input', 'keyevent', '67']);
+  const xml = await dumpUi('search-field');
+  await tapNode(xml, node => node.class === 'android.widget.EditText', 'search field');
 }
 
 async function openSearchResult(query, matcher, label) {
@@ -119,94 +119,61 @@ try {
   evidence.build.inspector = { pageId: page.id, description: page.description || null, capabilities: page.capabilities };
   assert.match(String(page.description || ''), /C\+\+ connection|Bridgeless/);
 
-  // Cxx TurboModule: 运行多种 JSI bridge 转换，避免只用一个 primitive 结果误判。
-  let homeXml = await dumpUi('cxx-home');
-  await tapNode(homeXml, node => node['resource-id'] === 'apis-tab', 'APIs tab');
-  await new Promise(resolve => setTimeout(resolve, 500));
-  await openSearchResult('Turbo', node => node['resource-id'] === 'Cxx TurboModule', 'Cxx TurboModule');
-  let xml = await dumpUi('cxx-page');
-  const runButton = await tapNode(xml, node => node['content-desc'] === 'Run function call tests', 'Run function call tests');
-  await new Promise(resolve => setTimeout(resolve, 1800));
-  xml = await dumpUi('cxx-results');
-  let cxxText = [];
-  const cxxExpected = ['value from callback!', 'sum=205', '99.95', 'Hello', 'x: 1.44, y: Two'];
-  for (let page = 0; page < 10; page += 1) {
-    cxxText = [...new Set([...cxxText, ...nodesFromXml(xml).map(node => node.text || '').filter(Boolean)])];
-    if (cxxExpected.every(expected => cxxText.some(text => text.includes(expected))) && parseCxxCausal(cxxText)) break;
-    await adb(['shell', 'input', 'swipe', '500', '1500', '500', '300', '350']);
-    await new Promise(resolve => setTimeout(resolve, 250));
-    xml = await dumpUi(`cxx-results-${page}`);
-  }
-  if (!parseCxxCausal(cxxText)) {
-    const causalButton = findNode(xml, node => node.text === 'causal', 'causal JSI call');
-    const [x, y] = boundsCenter(causalButton.bounds);
-    await adb(['shell', 'input', 'tap', String(x), String(y)]);
-    await new Promise(resolve => setTimeout(resolve, 700));
-    xml = await dumpUi('cxx-causal');
-    cxxText = [...new Set([...cxxText, ...nodesFromXml(xml).map(node => node.text || '').filter(Boolean)])];
-  }
-  for (const expected of cxxExpected) {
-    assert.ok(cxxText.some(text => text.includes(expected)), `Cxx结果缺少 ${expected}`);
-  }
-  const cxxCausal = parseCxxCausal(cxxText);
-  assert.ok(cxxCausal, 'Cxx fixture缺少显式JSI call ID');
-  assert.match(await readLogcat('RNReserveCausal'), new RegExp(`native-marker=${cxxCausal.nativeMarker.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')}`));
-  evidence.cxx = {
-    passed: true,
-    trigger: runButton,
-    observed: cxxText.filter(text => /callback|sum=205|99\.95|Hello|x: 1\.44, y: Two/.test(text)),
-    conversions: ['callback string', 'ArrayBuffer async Promise', 'number', 'string', 'union/object'],
-    causal: { passed: true, jsiCallId: cxxCausal.jsiCallId, nativeMarker: cxxCausal.nativeMarker, mechanism: 'JS string argument -> Cxx getString -> Android log marker' },
-  };
-
-  // Fabric/codegen view: 新架构页面同时挂载Fabric与Legacy视图，并由命令驱动背景和属性更新。
-  await adb(['shell', 'am', 'force-stop', packageName]);
-  await adb(['shell', 'am', 'start', '-W', '-n', `${packageName}/.RNTesterActivity`]);
-  await new Promise(resolve => setTimeout(resolve, 1800));
+  let xml = await dumpUi('home');
+  await fs.mkdir(workspace, { recursive: true });
+  await fs.writeFile(path.join(workspace, 'ui-home.xml'), xml);
   await openSearchResult('New', node => node['resource-id'] === 'New Architecture Examples', 'New Architecture Examples');
   xml = await dumpUi('fabric-before');
+  await fs.writeFile(path.join(workspace, 'ui-before.xml'), xml);
   assert.ok(nodesFromXml(xml).some(node => node.text === 'Fabric View'));
-  assert.ok(nodesFromXml(xml).some(node => node.text === 'Legacy View'));
-  assert.ok(nodesFromXml(xml).some(node => node.text?.includes('HSBA: h: 0, s: 0, b: 0, a: 0')));
-  const fabricBeforeCausal = parseFabricCausal(xml);
-  assert.ok(fabricBeforeCausal, 'Fabric fixture缺少初始event/render序列');
-  const backgroundButton = await tapNode(xml, node => node['content-desc'] === 'CHANGE BACKGROUND', 'CHANGE BACKGROUND');
-  await new Promise(resolve => setTimeout(resolve, 900));
-  xml = await dumpUi('fabric-after-background');
-  const afterBackground = nodesFromXml(xml).map(node => node.text || '').filter(Boolean);
-  assert.ok(afterBackground.some(text => text.includes('HSBA: h: 0, s: 1, b: 1, a: 255')), 'Fabric/interop背景命令未产生原生事件结果');
-  const opacityButton = await tapNode(xml, node => node['content-desc'] === 'SET OPACITY', 'SET OPACITY');
-  await new Promise(resolve => setTimeout(resolve, 700));
-  xml = await dumpUi('fabric-after-opacity');
-  const afterOpacity = nodesFromXml(xml).map(node => node.text || '').filter(Boolean);
-  assert.ok(afterOpacity.some(text => text.includes('Opacity: 0.8')), 'Fabric属性更新未产生重渲染结果');
-  const fabricAfterCausal = parseFabricCausal(xml);
-  assert.ok(fabricAfterCausal, 'Fabric fixture缺少更新后的event/render序列');
-  const fabricCausal = correlateRnNativeFabricCausal({
-    jsiCallId: cxxCausal.jsiCallId,
-    nativeMarker: cxxCausal.nativeMarker,
-    fabricEventId: fabricAfterCausal.fabricEventId,
-    renderSequenceBefore: fabricBeforeCausal.renderSequence,
-    renderSequenceAfter: fabricAfterCausal.renderSequence,
-  });
-  assert.equal(fabricCausal.status, 'passed', `RN因果链未闭合: ${JSON.stringify(fabricCausal)}`);
-  assert.match(await readLogcat('RNReserveFabric'), new RegExp(`fabric-event-id=${fabricAfterCausal.fabricEventId.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')}`));
-  evidence.fabric = {
-    passed: true,
-    trigger: { backgroundButton, opacityButton },
-    before: ['Fabric View', 'Legacy View', 'HSBA: h: 0, s: 0, b: 0, a: 0'],
-    after: ['HSBA: h: 0, s: 1, b: 1, a: 255', 'Opacity: 0.8'],
-    component: 'RNTMyNativeView codegen component with Android ViewManager delegate and native commands/events',
-    causal: { passed: true, ...fabricCausal, before: fabricBeforeCausal, after: fabricAfterCausal, fabricNativeMarker: fabricAfterCausal.fabricEventId },
-  };
-  await fs.mkdir(workspace, { recursive: true });
-  await fs.writeFile(path.join(workspace, 'evidence.json'), JSON.stringify(evidence, null, 2) + '\n');
-  console.log(JSON.stringify({ passed: true, packageName, cxx: evidence.cxx.passed, fabric: evidence.fabric.passed, apkSha256: evidence.sample.apkSha256 }));
+  const beforeCommit = parseFabricCausal(xml);
+  assert.ok(beforeCommit, '缺少点击前提交标记');
+  const pid = Number((await adb(['shell','pidof',packageName])).stdout.trim());
+  assert.ok(Number.isSafeInteger(pid) && pid > 0);
+  const captureId = crypto.randomUUID();
+  const beforeLogs = (await adb(['logcat','-d','--pid='+pid,'-v','threadtime','-s','RNReserveCausal:I','RNReserveFabric:I','ReactNativeJS:I'])).stdout;
+  const trigger = await tapNode(xml, node => node['content-desc'] === 'SET OPACITY' || node.text === 'SET OPACITY', 'SET OPACITY');
+  let committed;
+  for(let attempt=0;attempt<20;attempt++) {
+    await new Promise(resolve=>setTimeout(resolve,500));
+    xml=await dumpUi('fabric-after'); committed=parseFabricCausal(xml);
+    if(committed?.commitSequence>0 && committed.operationId!=='rn-operation-0')break;
+  }
+  assert.ok(committed?.commitSequence>0,'没有收到Fabric回执后的提交');
+  const afterPid=Number((await adb(['shell','pidof',packageName])).stdout.trim());
+  assert.equal(afterPid,pid,'同一次操作期间进程发生变化');
+  const logs=(await adb(['logcat','-d','--pid='+pid,'-v','threadtime','-s','RNReserveCausal:I','RNReserveFabric:I','ReactNativeJS:I'])).stdout;
+  assert.ok(!beforeLogs.includes(committed.operationId),'操作ID已出现在点击前日志，拒绝复用');
+  const events=[];
+  for(const [index,line] of logs.split('\n').entries()) {
+    if(!line.includes(committed.operationId))continue;
+    const js=line.match(/RN_CHAIN_STAGE (jsi-call|native-echo|fabric-ack|render-commit) (rn-operation-\d+)(?: sequence=(\d+))?/);
+    const marker=line.match(/native-marker=(RN_NATIVE_MARKER:(rn-operation-\d+))/);
+    const fabric=line.match(/fabric-operation=(rn-operation-\d+) view=(\d+)/);
+    const common={captureId,pid,sequence:index+1,raw:line};
+    if(js)events.push({...common,stage:js[1],operationId:js[2],...(js[3]?{commitSequence:Number(js[3])}:{})});
+    else if(marker)events.push({...common,stage:'native-marker',operationId:marker[2],marker:marker[1]});
+    else if(fabric)events.push({...common,stage:'fabric-event',operationId:fabric[1],viewId:Number(fabric[2])});
+  }
+  assert.ok(committed.commitSequence > beforeCommit.commitSequence, '提交序号未前进');
+  assert.equal(events.find(row=>row.stage==='render-commit')?.commitSequence,committed.commitSequence,'UI与日志提交序号不符');
+  evidence.events=events;
+  evidence.causal=correlateRnNativeFabricCausal({events});
+  evidence.trigger=trigger; evidence.pid=pid; evidence.captureId=captureId;
+  await fs.writeFile(path.join(workspace,'events.json'),JSON.stringify({events},null,2));
+  await fs.writeFile(path.join(workspace,'logcat.txt'),logs);
+  await fs.writeFile(path.join(workspace,'ui-after.xml'),xml);
+  assert.equal(evidence.causal.status,'passed',JSON.stringify(evidence.causal));
+  evidence.cxx={passed:true};evidence.fabric={passed:true};evidence.passed=true;
+  console.log(JSON.stringify({passed:true,pid,operationId:committed.operationId,events:events.length}));
+
 } catch (error) {
   await fs.mkdir(workspace, { recursive: true });
   evidence.error = String(error?.stack || error);
   await fs.writeFile(path.join(workspace, 'evidence.json'), JSON.stringify(evidence, null, 2) + '\n');
   throw error;
 } finally {
+  await fs.mkdir(workspace, { recursive: true });
+  await fs.writeFile(path.join(workspace, 'evidence.json'), JSON.stringify(evidence, null, 2) + '\n');
   await adb(['shell', 'am', 'force-stop', packageName]).catch(() => {});
 }

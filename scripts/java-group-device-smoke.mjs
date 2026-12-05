@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { createContext, frida } from '../src/actions.js';
-import { composeChainMatches, composeExtendedChainMatches } from '../src/core/compose-correlation.js';
+import { composeChainMatches, composeExtendedChainMatches, correlateComposeCausal } from '../src/core/compose-correlation.js';
 import { completeJob } from './smoke-utils.mjs';
 import { run, tool, checked } from '../src/core/process.js';
 
@@ -51,6 +51,20 @@ try {
     if (status.state === 'detached') throw new Error('目标进程已分离，停止等待并保留现有事件');
     if (tapIndex < tapSequence.length && events.some(e => e.event === 'java-group-ready') && Date.now() - lastTapAt >= (tapIndex === 0 ? 0 : smokeTapIntervalMs)) {
       const tap = tapSequence[tapIndex];
+      if (!(await adb(['shell', 'dumpsys', 'activity', 'activities'])).stdout.split('\n').some(line => /ResumedActivity/.test(line) && line.includes(packageName + '/'))) throw new Error('测试App不在前台，拒绝输入');
+      if (tap.text) {
+        // long: 操作ID会改变文本换行和按钮位置；每次从当前UI解析目标，避免复用旧坐标点击其他控件。
+        const uiFile = '/sdcard/Download/reserve-group-ui.xml';
+        await adb(['shell', 'uiautomator', 'dump', uiFile]);
+        const xml = (await adb(['shell', 'cat', uiFile])).stdout;
+        const nodes = [...xml.matchAll(/<node\b[^>]+>/g)].map(match => Object.fromEntries([...match[0].matchAll(/([\w-]+)="([^"]*)"/g)].map(m => [m[1], m[2]])));
+        const matches = nodes.filter(node => node.text === tap.text || node['content-desc'] === tap.text);
+        if (matches.length !== 1) throw new Error('测试按钮不唯一: ' + tap.text);
+        const bounds = matches[0].bounds?.match(/^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$/);
+        if (!bounds) throw new Error('测试按钮缺少bounds');
+        tap.x = Math.floor((Number(bounds[1]) + Number(bounds[3])) / 2); tap.y = Math.floor((Number(bounds[2]) + Number(bounds[4])) / 2);
+        await fs.writeFile(path.join(workspace, 'ui-tap-' + tapIndex + '.xml'), xml);
+      }
       if (!/^\d{1,4}$/.test(String(tap?.x)) || !/^\d{1,4}$/.test(String(tap?.y))) throw new Error('tap坐标无效');
       await adb(['shell', 'input', 'tap', String(tap.x), String(tap.y)]); tapIndex += 1; lastTapAt = Date.now(); driven = true;
     }
@@ -80,5 +94,5 @@ try {
   if (sessionId) await complete({ action: 'close', sessionId }).catch(() => {});
   cleanup = await c.close();
   passed &&= cleanup.closed;
-  await fs.writeFile(path.join(workspace, 'validation.json'), JSON.stringify({ passed, serial, packageName, pid, alive, cleanup, restoration, traceId, composeChain: smokeComposeChain && composeChainMatches([...captured.values()], { requireDerived: smokeComposeDerived }), composeExtended: smokeComposeExtended && composeExtendedChainMatches([...captured.values()]), flutterChain: bridgeChainExpected ? flutterChain([...captured.values()]) : false, jsCallsite: smokeJsCallsite ? { ...smokeJsCallsite, association: 'caller-supplied-static-callsite-candidate' } : null, results, captured: [...captured.values()] }, null, 2));
+  await fs.writeFile(path.join(workspace, 'validation.json'), JSON.stringify({ passed, serial, packageName, pid, alive, cleanup, restoration, traceId, composeChain: smokeComposeChain && composeChainMatches([...captured.values()], { requireDerived: smokeComposeDerived }), composeExtended: smokeComposeExtended && composeExtendedChainMatches([...captured.values()]), composeCorrelation: smokeComposeExtended ? correlateComposeCausal([...captured.values()]) : undefined, flutterChain: bridgeChainExpected ? flutterChain([...captured.values()]) : false, jsCallsite: smokeJsCallsite ? { ...smokeJsCallsite, association: 'caller-supplied-static-callsite-candidate' } : null, results, captured: [...captured.values()] }, null, 2));
 }

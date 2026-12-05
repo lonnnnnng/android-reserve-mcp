@@ -1,5 +1,20 @@
 # 变更记录
 
+## 未发布 — 2026-12-05
+
+- WebView补CDP/宿主分离计时、远端与连接复用、响应头/终态双截止和正文身份变更拒绝；最终公网3/3、同IP对照8/8通过，历史间歇超时不被覆盖。
+- 显式固定宿主Frida17.26.3，阻止全新安装从范围依赖漂移至17.31.0；完整双binding安装/深度诊断通过。最终自动测试141/141，收尾见docs/ITERATION-CLOSEOUT-20261205.md。
+
+- 同源多DEX回归扩至R8 8.2.2-dev/9.1.29/9.2.4-dev，并补真实Flutter优化mapping内联/重载及正文哈希校验。
+- WebView补网络阶段、缓存/预取/Service Worker来源与失败分类，保留body诊断和来源冲突。自有公网测试保留连续成功及后续间歇取消，稳定性仍有限。
+
+- Jobs完整终态原子发布；补登记/排队/运行前取消、诊断与owner账本失败回归。Hermes/ILSpy测试等待实际完成并保留有限期限。
+- 新增framework.correlate正式入口，保持20工具；Compose显式操作/状态/coroutine、RN同操作六阶段协议在POCO各三轮通过。旧11月报告分别是场景检查/两段关联，不按新标准重贴通过。
+- 修复Compose生成器并保存源码/配置；保存RN固定commit依赖差异，更新OpenCode配置与doctor参数说明。
+- 真实R8 9.1.29多DEX压力样本、WebView固定网络分类回归通过；KMP跨线程业务请求与计算/UI回执同对象关联。
+- 实验Mono显式有界int[]/Int32字段对象投影，各12次主动GC调用通过；超预算拒绝投影负例通过。泛型/byref/递归对象/CoreCLR/NativeAOT不支持。
+- 完整验收与边界见docs/CURRENT-INCREMENT.md及docs/evidence/acceptance-20261205.json。公开版本仍为0.5.4，本次未发布。
+
 ## 0.5.4 — 2026-11-15（GitHub Release；npm 由用户手动发布）
 
 - 已知 Flutter MethodChannel handler/reply 与 Compose 状态入口在编译、进程占位和注入前拒绝，返回结构化 `java_compatibility_blocked`；固定 helper 也执行相同保护。

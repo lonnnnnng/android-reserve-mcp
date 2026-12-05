@@ -35,7 +35,16 @@ export function parseMapping(source, { maximumRecords = 200000 } = {}) {
     } else group.methods.set(key, pending);
     pending = null;
   }
-  function comment(text, sourceLine) {
+  function comment(text, sourceLine, standalone = true) {
+    const header = /^(compiler|compiler_version|pg_map_id|pg_map_hash):\s*(.*)$/.exec(text);
+    if (header) {
+      if (!standalone || !header[2].length || header[2].length > 256) { partial=true; warn({kind:'invalid-mapping-header',sourceLine});return; }
+      const names = { compiler:'compiler', compiler_version:'compilerVersion', pg_map_id:'mapId', pg_map_hash:'mapHash' }, field=names[header[1]];
+      // long: 普通R8头保留构建标记，但重复冲突不能随读取顺序覆盖，更不等于已认证APK来源。
+      if (metadata[field] !== undefined && metadata[field] !== header[2]) { partial=true; warn({kind:'conflicting-mapping-header',field,sourceLine}); }
+      else metadata[field]=header[2];
+      return;
+    }
     let value;
     try { value = JSON.parse(text); } catch { return; }
     if (value?.id === 'com.android.tools.r8.mapping') {
@@ -46,7 +55,7 @@ export function parseMapping(source, { maximumRecords = 200000 } = {}) {
       if (!Number.isFinite(activeVersion)) { partial = true; warn({ kind: 'unsupported-mapping-version', version: value.version, sourceLine }); }
       return;
     }
-    if (typeof value?.pg_map_id === 'string') metadata.mapId = value.pg_map_id.slice(0, 256);
+    if (typeof value?.pg_map_id === 'string') comment('pg_map_id: ' + value.pg_map_id, sourceLine, standalone);
     if (value?.id === 'sourceFile' && group && typeof value.fileName === 'string') group.sourceFile = value.fileName.slice(0, 1024);
     const minimum = value?.id === 'com.android.tools.r8.residualsignature' ? 2.2 : value?.id === 'com.android.tools.r8.synthesized' ? 1 : null;
     if (minimum === null) return;
@@ -79,7 +88,7 @@ export function parseMapping(source, { maximumRecords = 200000 } = {}) {
       if (!groups.has(raw)) groups.set(raw, []); groups.get(raw).push(group);
       if (aliases.has(original) && aliases.get(original) !== raw) aliases.set(original, null); else if (!aliases.has(original)) aliases.set(original, raw);
       if (!originalClasses.has(original)) originalClasses.set(original, new Set()); originalClasses.get(original).add(raw);
-      pendingKind = 'class'; if (tail !== null) comment(tail, index + 1); continue;
+      pendingKind = 'class'; if (tail !== null) comment(tail, index + 1, false); continue;
     }
     if (!group) { malformed++; partial = true; continue; }
     if (++records > maximumRecords) { partial = true; break; }
@@ -109,7 +118,7 @@ export function parseMapping(source, { maximumRecords = 200000 } = {}) {
     }
     else flush();
     pending = record; pendingKind = 'method';
-    if (tail !== null) comment(tail, index + 1);
+    if (tail !== null) comment(tail, index + 1, false);
   }
   flush();
   if (!groups.size) throw new Error('mapping没有有效类记录');

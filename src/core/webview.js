@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { classifyWebviewRequest, responseTransport, requestTiming } from './webview-network.js';
 import path from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
 import { run, tool, checked } from './process.js';
@@ -36,7 +37,8 @@ export function initiatorView(value) {
 }
 
 export class Cdp {
-  constructor(url) {
+  constructor(url, { now = () => performance.now() } = {}) {
+    this.now = now; this.requestObservations = new WeakMap();
     this.pending = new Map(); this.next = 0; this.scripts = new Map(); this.requests = new Map(); this.partial = false; this.bytes = 0; this.closed = false;
     this.socket = new WebSocket(url);
     this.ready = new Promise((resolve, reject) => {
@@ -65,17 +67,24 @@ export class Cdp {
     }
     if (method === 'Network.requestWillBeSent') {
       if (this.requests.size >= 200 && !this.requests.has(p.requestId)) { this.partial = true; return; }
-      const old = this.requests.get(p.requestId), request = p.request || {};
-      const redirects = [...(old?.redirects || []), ...(p.redirectResponse ? [{ url: p.redirectResponse.url, status: p.redirectResponse.status }] : [])];
+      const old = this.requests.get(p.requestId), request = p.request || {}, observedNow = this.now();
+      const redirects = [...(old?.redirects || []), ...(p.redirectResponse ? [Object.fromEntries(Object.entries({ url: p.redirectResponse.url, status: p.redirectResponse.status, servedFromCache: old?.servedFromCache, fromDiskCache: p.redirectResponse.fromDiskCache, fromServiceWorker: p.redirectResponse.fromServiceWorker, fromPrefetchCache: p.redirectResponse.fromPrefetchCache, ...responseTransport(p.redirectResponse), ...(old && Number.isFinite(p.timestamp) ? { elapsed: requestTiming({ ...old, response: p.redirectResponse, finished: true, terminalTimestamp: p.timestamp }, { ...this.requestObservations.get(old), end: observedNow }, observedNow) } : {}) }).filter(([,value])=>value!==undefined))] : [])];
       const redirectsTruncated = !!old?.redirectsTruncated || redirects.length > 20;
       if (redirectsTruncated) this.partial = true;
-      this.requests.set(p.requestId, { requestId: p.requestId, url: String(request.url || '').slice(0, 8192), method: request.method, headers: headers(request.headers), timestamp: p.timestamp, initiator: initiatorView(p.initiator), redirects: redirects.slice(-20), redirectsTruncated });
+      const next = { requestId: p.requestId, url: String(request.url || '').slice(0, 8192), method: request.method, headers: headers(request.headers), timestamp: p.timestamp, initiator: initiatorView(p.initiator), redirects: redirects.slice(-20), redirectsTruncated };
+      this.requests.set(p.requestId, next); this.requestObservations.set(next, { start: observedNow, revision: 0 });
     }
     const record = this.requests.get(p.requestId);
     if (!record) return;
-    if (method === 'Network.responseReceived') record.response = { status: p.response?.status, mimeType: p.response?.mimeType, headers: headers(p.response?.headers), fromDiskCache: p.response?.fromDiskCache, fromServiceWorker: p.response?.fromServiceWorker, protocol: p.response?.protocol };
-    if (method === 'Network.loadingFinished') { record.finished = true; record.encodedDataLength = p.encodedDataLength; }
-    if (method === 'Network.loadingFailed') record.failure = { errorText: p.errorText, canceled: p.canceled };
+    const observation = this.requestObservations.get(record);
+    if (['Network.requestServedFromCache','Network.responseReceived','Network.loadingFinished','Network.loadingFailed'].includes(method)) observation.revision++;
+    if (method === 'Network.requestServedFromCache') record.servedFromCache = true;
+    if (method === 'Network.responseReceived') { observation.response = this.now(); record.responseTimestamp = p.timestamp; record.response = { status: p.response?.status, mimeType: p.response?.mimeType, headers: headers(p.response?.headers), fromPrefetchCache: p.response?.fromPrefetchCache, fromDiskCache: p.response?.fromDiskCache, fromServiceWorker: p.response?.fromServiceWorker, protocol: p.response?.protocol, ...responseTransport(p.response) }; }
+    if (method === 'Network.loadingFinished') { record.terminalTimestamp = p.timestamp; this.requestObservations.get(record).end = this.now(); record.finished = true; record.encodedDataLength = p.encodedDataLength; }
+    if (method === 'Network.loadingFailed') { record.terminalTimestamp = p.timestamp; this.requestObservations.get(record).end = this.now(); record.failure = { errorText: p.errorText, canceled: p.canceled }; }
+  }
+  snapshotRequest(row) {
+    return { ...row, captureRevision: this.requestObservations.get(row)?.revision, elapsed: requestTiming(row, this.requestObservations.get(row), this.closedObservedAt ?? this.now()), diagnostic: classifyWebviewRequest(row) };
   }
   async call(method, params = {}, signal) {
     await this.ready; if (signal?.aborted) throw new Error('CDP任务已取消');
@@ -91,7 +100,7 @@ export class Cdp {
     });
   }
   close(error = new Error('CDP会话已关闭')) {
-    if (this.closed) return; this.closed = true;
+    if (this.closed) return; this.closedObservedAt = this.now(); this.closed = true;
     this.partial = true; this.closeReason = error.message;
     for (const pending of this.pending.values()) pending.finish(error);
     this.pending.clear(); try { this.socket.close(); } catch {}
@@ -184,7 +193,7 @@ export async function webview(context, args) {
     const scope = { sessionId: args.sessionId, processEpoch: entry.owner.epoch, serial: entry.args.serial, pid: entry.args.pid, capturedAt: new Date().toISOString() };
     if (args.action === 'scripts') return { ...scope, scripts: [...cdp.scripts.values()], partial: cdp.partial };
     if (args.action === 'network') {
-      const requests = [...cdp.requests.values()].map(row => ({ ...row, ...(row.initiator ? { initiator: { ...row.initiator, frames: row.initiator.frames.map(frame => ({ ...frame, scriptObserved: cdp.scripts.has(frame.scriptId) })) } } : {}) }));
+      const requests = [...cdp.requests.values()].map(row => ({ ...cdp.snapshotRequest(row), ...(row.initiator ? { initiator: { ...row.initiator, frames: row.initiator.frames.map(frame => ({ ...frame, scriptObserved: cdp.scripts.has(frame.scriptId) })) } } : {}) }));
       // long: 捕获未截断不等于请求已成功；单列终态数量，避免把空列表或pending当网络验收通过。
       const states = { pending: 0, finished: 0, failed: 0 };
       for (const row of requests) states[row.failure ? 'failed' : row.finished ? 'finished' : 'pending']++;
@@ -201,7 +210,13 @@ export async function webview(context, args) {
       else { bytes = Buffer.from(result.scriptSource || '', 'utf8'); kind = 'js'; }
     } else if (args.action === 'body') {
       metadata = cdp.requests.get(args.requestId); if (!metadata?.finished) throw new Error('requestId未在当前会话完成或不属于当前会话');
-      const result = await cdp.call('Network.getResponseBody', { requestId: args.requestId }, signal); bytes = Buffer.from(result.body, result.base64Encoded ? 'base64' : 'utf8'); kind = 'body';
+      const original = metadata, revision = cdp.requestObservations.get(original)?.revision;
+      metadata = cdp.snapshotRequest(original);
+      const result = await cdp.call('Network.getResponseBody', { requestId: args.requestId }, signal);
+      // long: requestId可能被后续跳转/新请求复用，等正文期间发生变化就拒绝旧元数据与新正文拼接。
+      if (cdp.requests.get(args.requestId) !== original || cdp.requestObservations.get(original)?.revision !== revision) throw new Error('正文读取期间请求身份或响应已改变');
+      await context.webviews.use(args.sessionId, signal);
+      bytes = Buffer.from(result.body, result.base64Encoded ? 'base64' : 'utf8'); kind = 'body';
     } else throw new Error('未知WebView操作');
     if (bytes.length > 2 * 1024 * 1024) throw new Error('WebView产物超过2MiB');
     const artifact = 'captured.' + kind; await fs.writeFile(path.join(dir, artifact), bytes);

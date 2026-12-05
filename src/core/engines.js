@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { frameworkCorrelation } from './framework-correlation.js';
 import path from 'node:path';
 import { createReadStream } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -95,6 +96,7 @@ async function outputFiles(base) {
 }
 
 export async function framework(context, args) {
+  if (args.action === 'correlate') return frameworkCorrelation(context, args);
   if (args.action === 'engines') return engineCatalog();
   if (args.action === 'channels') return flutterChannels(context, args);
   const engine = await selected(args.engine);

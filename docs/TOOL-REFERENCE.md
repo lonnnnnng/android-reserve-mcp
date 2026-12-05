@@ -146,3 +146,15 @@ Native 独占 target 要按 `open → functions/function/references/callers/call
 - Unity、Unreal、HarmonyOS NEXT 当前暂缓。
 
 详细边界和动态证据见 [动态关联指南](DYNAMIC-CORRELATION.md)、[能力矩阵](CAPABILITIES.md) 和 [验证记录](VALIDATION.md)。
+
+## 未发布：framework.correlate
+
+`action=correlate`、`profile=compose/react-native`、`path=事件JSON`。只离线核对自有显式协议；返回任务ID，result.json含status/reasons/chain/输入SHA及快照。4MiB、4000事件上限，拒绝越界输入。不会执行JSON文本，不认证调用方报告的真实来源。详见[当前进展](CURRENT-INCREMENT.md)。
+
+## 未发布：WebView 网络诊断
+
+`webview.network` 的每个请求新增 `diagnostic`（state/phase/source/failureCategory/httpOutcome），正文metadata同步保留。缓存事件、预取和重定向来源独立保存；`pending`不等于失败，也不能推断DNS/TLS。source为`unreported`时没有足够网络传输证据；`network-transfer-observed`要求显式非磁盘/SW缓存、HTTP协议和正传输字节。公网开发验收有更严格的固定URL/发起函数/正文条件，见当前进展。
+
+## 未发布：WebView时序与正文身份
+
+network/body新增共享 `elapsed`、`captureRevision` 和有界 `response.timing`/远端端点/连接复用字段。原始CDP秒、ResourceTiming毫秒与宿主观测时钟分别计算；缺失、负值、倒序或复用区间为null。正文读取期间同requestId被替换或响应修订时失败，避免错误来源配对。字段边界与验收见[迭代收尾](ITERATION-CLOSEOUT-20261205.md)。

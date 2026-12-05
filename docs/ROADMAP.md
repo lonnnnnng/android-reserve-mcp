@@ -1,6 +1,6 @@
 # Android Reserve MCP 路线图
 
-核对日期：2026-11-15。公开基线是 `0.5.4`，MCP 对外保持 20 个顶层工具。路线图按“已经能交付什么、还缺什么、下一步先做什么”整理；候选能力不算完成，静态候选不等于运行时因果。
+核对日期：2026-12-05。公开基线是 `0.5.4`，MCP 对外保持 20 个顶层工具。路线图按“已经能交付什么、还缺什么、下一步先做什么”整理；候选能力不算完成，静态候选不等于运行时因果。
 
 ## 状态定义
 
@@ -16,7 +16,7 @@
 - 20 个分组工具：doctor、apk、decode、dex、packages、managed、evidence、webview、search、resources、native、artifact、script、framework、device、frida、rebuild、jobs、artifacts、guidance。
 - 本地 stdio 接入 Codex CLI、Claude Code、OpenCode、Pi；配置和验证记录见 [Agent 接入指南](AGENT-INTEGRATION.md)。
 - `allowedRoots` 输入边界、独立 workspace、长任务队列、取消、超时、错误产物和分页读取。
-- npm 包门、tarball 实装 smoke、20 工具握手和 57 项自动测试。
+- npm 包门、tarball 实装 smoke、20 工具握手；自动测试数量与实测结果见当前验收索引。
 
 ### 静态 Android 能力
 
@@ -40,54 +40,28 @@
 | 方向 | 当前状态 | 主要限制 |
 | --- | --- | --- |
 | Flutter | ARM64 AOT 与 channel 注册/handler 静态候选；vendor `NewLocalRef` typed bridge 在 POCO/ART36/Frida17.23.2 上完成 success/error、数组和压力验证；自有 R8 fixture 的 MethodChannel primitive/object 与 EventChannel `k5.a(Integer)` 多次回复均通过 | 任意 Flutter/Dart ABI、完整 R8 控制流合并和 VM service 仍未完成；跨设备/ROM本轮未执行 |
-| Compose | Kotlin metadata、Composer、状态读写和调用点候选；POCO上自有 `mutableIntStateOf` 与 `derivedStateOf(state*2)` 点击→写入→重组三次通过；扩展 fixture 的导航、多状态和 `LaunchedEffect` coroutine 已由 MCP 多链 matcher 闭合 | 仅覆盖POCO/Android16/ARM64与自有样本；matcher 依赖显式 hook、正常返回事件和 fixture marker，不能外推任意 Compose 应用 |
-| RN/Hermes | HBC84稳定；HBC99可显式实验反汇编；Java Promise resolve/reject边界通过；POCO debug inspector取得`scriptId=3`；自有新架构 APK 的 Cxx TurboModule/JSI、Android Fabric/codegen 以及显式 `JSI_CALL_ID→native marker→Fabric event→render sequence` 连续三次通过；第三方开放 inspector 探测和 fail-closed 证据已加入 | HBC99非正式兼容；任意生产APK静默注入、`.then()`、第三方完整JSI/Fabric事件图未完成；要求目标自行开放Metro inspector或提供可修改debug fixture |
-| WebView | 自有拦截页面 initiator→scriptId→SHA/AST 已通过；公网单次请求曾通过 | 公网重复请求出现 pending；JS→Java业务因果、TWA、Service Worker专项未完成 |
+| Compose | Kotlin metadata、Composer、状态读写和调用点候选；POCO上自有 `mutableIntStateOf` 与 `derivedStateOf(state*2)` 点击→写入→重组三次通过；2026-12-05 自有显式操作/状态对象/coroutine协议三轮通过，旧扩展报告仅为场景检查 | 仅覆盖POCO/Android16/ARM64与自有样本；matcher 依赖显式 hook、正常返回事件和 fixture marker，不能外推任意 Compose 应用 |
+| RN/Hermes | HBC84稳定；HBC99可显式实验反汇编；Java Promise resolve/reject边界通过；POCO debug inspector取得`scriptId=3`；自有新架构 APK 的 Cxx TurboModule/JSI、Android Fabric/codegen 以及2026-12-05 同一操作的 JSI/native/Fabric回执/commit 六阶段连续三次通过（旧报告只有两段关联）；第三方开放 inspector 探测和 fail-closed 证据已加入 | HBC99非正式兼容；任意生产APK静默注入、`.then()`、第三方完整JSI/Fabric事件图未完成；要求目标自行开放Metro inspector或提供可修改debug fixture |
+| WebView | 自有拦截页面 initiator→scriptId→SHA/AST 已通过；历史存在1成功/2期限取消；收尾三轮200通过及同IP对照8/8通过 | 当前收尾批次3/3通过且耗时/来源可复核；历史间歇超时根因未确定，不保证长期公网；JS→Java业务因果、TWA专项未完成 |
 | Native/JNI | 静态分析、JNI注册观测和此前延迟模块样本通过 | 当前环境重新 spawn Native hook 被 REA Gadget 条件阻塞，尚未完成稳定复验 |
-| MAUI/.NET | assembly store、ILSpy、Mono窄ABI和NoInlining样本通过；POCO已捕获实例Int32、字符串和 bool 方法，long/float业务fixture也已执行且 Mono observer 已通过 | 原Release内联方法只定位不命中；array/object、CoreCLR、NativeAOT、复杂托管ABI未覆盖 |
+| MAUI/.NET | assembly store、ILSpy、Mono窄ABI和NoInlining样本通过；POCO已捕获实例Int32、字符串和 bool 方法，long/float业务fixture也已执行且 Mono observer 已通过 | 原Release内联方法只定位不命中；未声明schema的array/object、CoreCLR、NativeAOT、复杂托管ABI未覆盖 |
 | Godot | Godot 4.3/GDRE GDScript PCK fixture 已覆盖两个脚本、两个场景和资源引用 | 更多版本、C#、复杂场景资源图和自定义加密未覆盖 |
 
-## 待开发清单
+## 本轮与后续顺序
 
-### P0：运行时安全与兼容性
+公开基线 0.5.4 与未发布工作树增量分开记录，详见 [本轮进展](CURRENT-INCREMENT.md)。
 
-这组门槛已在 POCO/ART36/Frida17.23.2 上完成本地验证；后续只在有第二台授权设备时扩展矩阵，不把当前单机结果泛化。
+| 优先级 | 工作 | 当前判定 |
+| --- | --- | --- |
+| P0 | Jobs 原子终态与测试等待 | 已实现，确定性回归与完整套件通过；最终数量见验收索引 |
+| P0 | Compose 可重复源码、文档与证据分类 | 源码/生成器已落地，历史失败与后续通过分开保存 |
+| P1 | Compose 显式状态/操作/coroutine 身份 | 新协议 POCO 连续三轮通过；不等于任意 Compose 状态图恢复 |
+| P1 | RN 同操作六阶段因果 | 新协议 POCO 连续三轮通过；第三方继续只读 inspector |
+| P1 | 正式 MCP 关联入口 | framework.correlate 已落地，保持20工具，外部证据来源仍由调用方提供 |
+| P2 | R8/多DEX/WebView | 三版真实R8同源压力样本、Flutter优化mapping及CDP分类已补；第三方生产覆盖和公网稳定性仍待补 |
+| P3 | KMP、MAUI、Godot | KMP业务/Mono有限schema增量见当前验收；Godot C# 等待 .NET Editor |
 
-- 建立独立 Java/Compose/Flutter 最小复现矩阵：Android 版本、ART、Frida server、frida-java-bridge、REA transport、CheckJNI 状态。
-- 分离“观测自身 JNI 操作”和“调用原 Java 方法”两个崩溃路径，形成可重复的最小失败脚本。
-- 在不使用全局 deopt、不开启任意脚本的前提下，验证 bridge/server 版本组合、受控单方法 deopt、primitive-only fallback 和安全拒绝策略。
-- 对可能触发 fatal JNI 的入口默认 fail-closed：返回 `partial`/`unsupported`，不能让目标进程崩溃。
-
-**P0 完成门槛**：同一自有样本在目标 Android 版本上至少连续 3 次安装、观测、卸载通过；失败时目标进程不崩溃；报告能区分 unsupported、setup failure 和真实业务事件。
-
-### P1：补齐主要 Android 桥接链
-
-- Flutter：自有 fixture 的 primitive/object MethodChannel 与 R8 mapping→Dart 调用点回链已通过；下一步处理 EventChannel EventSink、更多 R8 合并分支和 Dart/VM service 调用点。
-- Compose：primitive `MutableIntState`、多状态、导航和 coroutine 的自有 fixture MCP 多链已通过；后续转向对象状态、异步状态流和更多版本的显式 fail-closed matcher。
-- RN：已完成可修改 debug fixture 的 Hermes inspector/CDP `scriptId` 到 TurboModule Java 入口证据链，以及自有新架构 APK 的 Cxx TurboModule/JSI 参数转换、Android Fabric/codegen 和显式跨层因果链；后续只研究第三方 APK 的安全探测，保持未开放应用 `partial/unsupported`。
-- WebView：补 JS `fetch`/XHR 到 `JavascriptInterface` 的同会话关联；增加公网 pending、重定向、缓存、Service Worker 的分类报告。
-- Native/JNI：在 REA Gadget 可用环境复验延迟模块、动态注册成功/失败/撤销和 Java→Native→返回链。
-
-**P1 完成门槛**：每个链路都有真实样本、原始事件、明确终态和失败样本；不能仅以 UI 文本变化或静态候选通过。
-
-### P2：扩展常见框架和运行时
-
-- MAUI：已补自有实例整数/字符串和 bool 静态与真机业务结果 fixture，并在NoInlining APK上完成Mono实例Int32/字符串/bool动态观测；下一步才是复杂对象独立ABI实验、泛型共享、解释器入口、R2R/AOT映射，以及CoreCLR/NativeAOT分流。
-- KMP：已用自有 fixture 编译 commonMain metadata、Android target 和 iOS Simulator framework，并发布到隔离 Maven 仓库；业务 Android App 已调用 shared `sharedNormalize` 并完成 UI/logcat/JADX 回链，下一步扩展真实业务结构和混淆样本。
-- Lynx：bundle、codec、Native Module、JS runtime 和平台桥接。
-- NativeScript：snapshot/metadata、JS↔Java/ObjC bridge、打包版本差异。
-- Flutter：更多 Dart ABI、AOT 版本、VM service 和混淆映射。
-- Godot：Godot 3/4 版本矩阵、C#、更复杂场景资源图和自定义字节码。
-
-**P2 完成门槛**：每个新增适配器必须有版本识别、输入快照、预算、失败诊断、可复现实样本和证据图映射。
-
-### P3：产品化和维护
-
-- 继续维护四个 Agent 的配置示例和版本差异：Codex、Claude Code、OpenCode、Pi。
-- 为工具 schema 生成简短机器可读能力清单，避免客户端只看到长描述。
-- 增加不连接设备的框架回归矩阵和每次 release 的证据摘要。
-- 统一报告中 `verified`、`partial`、`candidate`、`unsupported` 的语义和显示。
-- 继续控制 npm 包内容，不包含 APK、DEX、SO、私有路径、设备日志和个人 Skill。
+所有新增结果需要明确输入、版本、预算、原始事件和失败降级。不能把模板通过泛化成框架全面支持。
 
 ## 暂缓方向
 
@@ -101,11 +75,10 @@
 
 ## 推荐下一步
 
-1. **优先做当前静态缺口**：补生产混淆、多版本mapping和更复杂多DEX样本。
-2. **继续做 Compose 动态链**：扩展 fixture 的导航、多状态和 coroutine 已接入 MCP 多链 matcher；下一步补对象状态、异步状态流和更多版本的受控失败样本。
-3. **同步做 WebView 稳定性**：把公网 pending、缓存和 Service Worker 作为独立终态，不与脚本 initiator 关联混在一起。
-4. **随后做 P2**：KMP 业务回链已通过，继续做真实业务结构/混淆样本；MAUI 做更广 ABI；Godot C# 等待匹配 .NET Editor 后再恢复。
-5. **每个阶段结束再决定版本**：没有通过对应真实样本和失败样本门槛，就保留为 partial，不提升支持声明。
+1. 维护当前固定样本的回放与版本摘要，发布前运行本地 gates。
+2. 扩充真实生产配对的 APK/mapping；已有三版R8回归，WebView采集/分类已收尾，保留公网间歇等待限制，出现新失败时按时序取证。
+3. 在已有证据范围内扩展 KMP/Mono；Godot .NET Editor 可用后才安排 C# 矩阵。
+4. 跨设备/ROM 不安排；第三方 RN 不做静默注入。
 
 ## 相关文档
 

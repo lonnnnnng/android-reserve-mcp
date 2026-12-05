@@ -8,6 +8,8 @@ import { run, checked, tool } from '../src/core/process.js';
 const [serial, packageName, configPath, workspace, x, y] = process.argv.slice(2);
 if (!/^[A-Za-z0-9._:-]+$/.test(serial || '') || !/^[A-Za-z][A-Za-z0-9_.]+$/.test(packageName || '') || !configPath || !workspace || ![x,y].every(v => /^\d{1,4}$/.test(v || ''))) throw new Error('用法: mono-device-smoke.mjs SERIAL PACKAGE CONFIG WORKSPACE TAP_X TAP_Y');
 const config = JSON.parse(await fs.readFile(configPath, 'utf8'));
+const expectedCalls = config.expectedCalls ?? 1;
+const expectedProjectionError = config.expectedProjectionError;
 const expectedReturnValue = config.expectedReturnValue ?? 46;
 const expectedArguments = config.expectedArguments ?? [2, 7];
 const c = await createContext({ workspace }), results = [], events = new Map();
@@ -24,12 +26,17 @@ try {
     for (const msg of status.messages || []) if (msg.script_id === scriptId && msg.payload?.event) events.set(msg.payload.sequence, msg.payload);
     if (status.state === 'detached') throw new Error('Mono目标意外退出');
     const rows = [...events.values()];
-    if (!driven && rows.some(e => e.event === 'managed-hook-installed')) { await adb(['shell','input','tap',x,y]); driven = true; }
-    if (rows.some(e => e.event === 'managed-exit' && e.returnValue === expectedReturnValue)) { passed = true; break; }
+    if (!driven && rows.some(e => e.event === 'managed-hook-installed')) {
+      if (!(await adb(['shell','dumpsys','activity','activities'])).stdout.split('\n').some(line => /ResumedActivity/.test(line) && line.includes(packageName + '/'))) throw new Error('目标不在前台，拒绝输入');
+      await adb(['shell','input','tap',x,y]); driven = true; }
+    if (expectedProjectionError ? rows.filter(e => e.event === 'managed-projection-error' && e.description.includes(expectedProjectionError)).length >= expectedCalls : rows.filter(e => e.event === 'managed-exit' && e.returnValue === expectedReturnValue).length >= expectedCalls) { passed = true; break; }
     await new Promise(r => setTimeout(r,500));
   }
   assert.equal(passed,true,`未观察到运行时回核方法的真实返回${expectedReturnValue}；内联/未触发仍属缺口`);
-  const enter = [...events.values()].find(e => e.event === 'managed-enter'); assert.deepEqual(enter.arguments, expectedArguments);
+  const enters = [...events.values()].filter(e => e.event === 'managed-enter');
+  if (expectedProjectionError) assert.equal(enters.length, 0, '拒绝投影时不能输出部分业务参数');
+  else { assert.ok(enters.length >= expectedCalls); for (const enter of enters) assert.deepEqual(enter.arguments, expectedArguments); }
+  assert.equal(Number((await adb(['shell','pidof',packageName])).stdout.trim()),pid,'观测后目标进程改变');
   await complete({ action: 'unload', sessionId, scriptId });
   console.log(JSON.stringify({ passed, events: [...events.values()] }));
 } catch (e) { error = String(e); throw e; }

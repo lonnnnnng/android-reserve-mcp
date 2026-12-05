@@ -1,6 +1,7 @@
 // long: 使用已验证公开样本的wrapper和版本目录构建独立自有App，保留实际Compose编译器/runtime，不伪造状态类。
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { run, checked } from '../src/core/process.js';
 const [sampleRoot, destination] = process.argv.slice(2);
 if (!sampleRoot || !destination) throw new Error('用法: compose-owned-build.mjs JETNEWS_SOURCE NEW_DIRECTORY');
@@ -44,9 +45,12 @@ class OwnedCounter {
  fun rendered(value:Int){android.util.Log.i("ReserveCompose","RENDERED="+value)}
 	fun renderedDerived(value:Int){android.util.Log.i("ReserveCompose","RENDERED_DERIVED="+value)}
 	fun coroutineCompleted(value:Int){android.util.Log.i("ReserveCompose","COROUTINE_COMPLETED="+value)}
-	@Composable fun Content(){val value=state.${process.argv.includes('--int-state')?'intValue':'value'};val derived=remember { derivedStateOf { state.${process.argv.includes('--int-state')?'intValue':'value'} * 2 } }.value;val second=secondary.intValue;val currentRoute=route.value;${process.argv.includes('--coroutine') ? 'LaunchedEffect(value){coroutineCompleted(value)};' : ''}Column{Text("RESERVE_COMPOSE_V07: "+value);Text("DERIVED: "+derived);Text("SECONDARY: "+second);Text("ROUTE: "+currentRoute);Button(onClick={onClick()}){Text("Increment owned state")};${process.argv.includes('--multi-state')?'Button(onClick={onMultiStateClick()}){Text("Update multi state")}':''};${process.argv.includes('--navigation')?'Button(onClick={ { navigate() } }){Text("Navigate detail")}':''}};SideEffect{rendered(value);renderedDerived(derived)}}
+	@Composable fun Content(){val value=state.${process.argv.includes('--int-state')?'intValue':'value'};val derived=remember { derivedStateOf { state.${process.argv.includes('--int-state')?'intValue':'value'} * 2 } }.value;val second=secondary.intValue;val currentRoute=route.value;${process.argv.includes('--coroutine') ? 'LaunchedEffect(value){coroutineCompleted(value)};' : ''}Column{Text("RESERVE_COMPOSE_V07: "+value);Text("DERIVED: "+derived);Text("SECONDARY: "+second);Text("ROUTE: "+currentRoute);Button(onClick={onClick()}){Text("Increment owned state")};${process.argv.includes('--multi-state')?'Button(onClick={onMultiStateClick()}){Text("Update multi state")};':''};${process.argv.includes('--navigation')?'Button(onClick={navigate()}){Text("Navigate detail")}':''}};SideEffect{rendered(value);renderedDerived(derived)}}
 }
 `);
+if (process.argv.includes('--causal')) await fs.copyFile(new URL('../examples/fixtures/compose/MainActivity.kt', import.meta.url), path.join(root,'app/src/main/java/dev/androidreserve/compose/MainActivity.kt'));
+const sourceFiles = ['app/src/main/java/dev/androidreserve/compose/MainActivity.kt','app/build.gradle.kts','gradle/libs.versions.toml','gradle/wrapper/gradle-wrapper.properties'];
+await fs.writeFile(path.join(root,'source-manifest.json'), JSON.stringify({schema:1,files:await Promise.all(sourceFiles.map(async file => ({file,sha256:createHash('sha256').update(await fs.readFile(path.join(root,file))).digest('hex')})))},null,2));
 const result = await run(path.join(root,'gradlew'),[':app:assembleDebug',...(process.argv.includes('--offline')?['--offline']:[])],{cwd:root,timeoutMs:300000,maxBytes:2*1024*1024});
 await fs.writeFile(path.join(root,'build.log'),result.stdout+result.stderr); checked(result,'构建自有Compose动态样本');
 console.log(JSON.stringify({root,apk:path.join(root,'app/build/outputs/apk/debug/app-debug.apk')}));

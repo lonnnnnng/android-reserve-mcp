@@ -150,3 +150,15 @@ test('后续metadata超时保留已完成汇总，取消仍传播任务取消语
   assert.equal(report.metadataAttempts[0].state, 'timed-out'); assert.ok(report.warnings.some(row => row.kind === 'metadata-dex-timed-out'));
   assert.throws(() => recordMetadataAttempt({ canceled: true, code: null }, report, origin), /取消/);
 });
+
+test('真实R8普通header保留版本及map ID，冲突头不能静默覆盖',()=>{
+ const source='# compiler: R8\n# compiler_version: 8.11.18\n# pg_map_id: f62c162\n# pg_map_hash: SHA-256 abc\nA -> a:\n    int run(int) -> a\n';
+ const m=parseMapping(source);assert.equal(m.metadata.mapId,'f62c162');assert.equal(m.metadata.compilerVersion,'8.11.18');assert.equal(m.resolve('a','a','(I)I').association,'caller-supplied-build-match-unverified');
+ const conflicting=parseMapping(source+'# pg_map_id: different\n');
+ assert.equal(parseMapping(source+'# {\"pg_map_id\":\"different\"}\n').partial,true);assert.equal(conflicting.partial,true);assert.equal(conflicting.metadata.mapId,'f62c162');assert.equal(conflicting.resolve('a','a','(I)I').status,'unknown');
+});
+
+test('mapping头不接受行尾伪造或超长冲突值',()=>{
+ assert.equal(parseMapping('A -> a: # pg_map_id: forged\n').partial,true);
+ assert.equal(parseMapping('# pg_map_id: ok\n# pg_map_id: '+'x'.repeat(257)+'\nA -> a:\n').partial,true);
+});
