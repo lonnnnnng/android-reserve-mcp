@@ -1,4 +1,5 @@
 import { validProcessIdentity } from './process-identity.js';
+import { windowBounds } from './logcat-window.js';
 function decodeXml(value) {
   return String(value || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'");
 }
@@ -77,13 +78,17 @@ export function parseRnLogcatCapture(value,{operationId,captureId}) {
   const reasons=[],events=[],fail=reason=>{if(!reasons.includes(reason))reasons.push(reason);};
   if(!/^rn-operation-[1-9][0-9]{0,9}$/.test(operationId||''))throw new Error('RN必须指定合法operationId');
   const capture=value?.capture;
-  if(capture?.profile!=='rn-owned-v2'||capture.packageName!=='com.facebook.react.uiapp'||capture.format!=='threadtime'||!Number.isSafeInteger(capture.pid)||capture.pid<1||typeof value?.stdout!=='string')throw new Error('来源不是固定格式的RN logcat采集');
-  if (!validProcessIdentity(capture.processIdentity) || capture.processIdentity.pid !== capture.pid || capture.processIdentity.serial !== value.serial) fail('logcat-process-identity-unverified');
+  if(!['rn-owned-v2','rn-owned-v3'].includes(capture?.profile)||capture.packageName!=='com.facebook.react.uiapp'||capture.format!=='threadtime'||!Number.isSafeInteger(capture.pid)||capture.pid<1||typeof value?.stdout!=='string')throw new Error('来源不是固定格式的RN logcat采集');
+  if (!validProcessIdentity(capture.processIdentity) || capture.processIdentity.pid !== capture.pid || capture.processIdentity.serial !== value.serial || capture.processIdentity.packageName !== capture.packageName) fail('logcat-process-identity-unverified');
   // long: 旧格式缓冲日志没有逐行代次证据，当前进程身份不能认证这些历史记录。
-  fail('logcat-buffer-ownership-unverified');
+  let bounds;
+  if (capture.profile === 'rn-owned-v2') fail('logcat-buffer-ownership-unverified');
+  else { bounds = windowBounds(value); bounds.reasons.forEach(fail); }
   if(value.code!==0||value.truncated!==false||value.timedOut||value.canceled||value.exitSignal)fail('logcat-capture-incomplete');
   // long: PID和tag从原始threadtime行核对，不将调用方给的PID覆盖到来源不明的文本上。
   for(const [index,line]of value.stdout.split('\n').entries()) {
+    // long: 窗口外即使PID和业务ID相同也只是历史上下文；保留原始行号供复核，不把它纳入本次链。
+    if (bounds && (bounds.reasons.length || index <= bounds.begin || index >= bounds.end)) continue;
     if(![...line.matchAll(/\brn-operation-\d+\b/g)].some(match=>match[0]===operationId))continue;
     const row=/^\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d+\s+(\d+)\s+(\d+)\s+[VDIWEF]\s+([^:]+):\s*(.*)$/.exec(line);
     if(!row){fail('logcat-line-format');continue;}

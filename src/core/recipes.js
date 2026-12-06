@@ -29,6 +29,12 @@ const recipes = [
     {tool:'frida',arguments:{action:'status',sessionId:'$sessionId'},purpose:'等待traceScriptId的java-hook-installed后操作App，再取status；旧脚本消息不混用'},
     {tool:'frida',arguments:{action:'close',sessionId:'$sessionId'},finally:true}
   ],completeWhen:['明确脚本ID、调用边界、参数和正常返回','进程身份一致；身份失败或清理不确定时停止新增hook']},
+  {id:'rn-fresh-capture',title:'自有RN新鲜日志窗口',requiredInputs:['serial','pid','rootRead'],steps:[
+    {tool:'device',arguments:{action:'logcat-start',serial:'$serial',pid:'$pid',packageName:'com.facebook.react.uiapp',captureProfile:'rn-owned-v3',allowLogMarker:true,rootRead:'$rootRead'},saveResult:{sessionId:'sessionId'},purpose:'显式允许向main写入诊断标记；等待任务完成并读取ready=true后才能执行App操作'},
+    {manual:'执行自有RN单次操作，等待页面提交，记录实际operationId；开始后120秒内停止采集'},
+    {tool:'device',arguments:{action:'logcat-stop',sessionId:'$sessionId'},saveJob:{sourceJobId:'id'},purpose:'只消费一次窗口；读取结果中的partial/reasons及起止边界，缺失时重新开始采集'},
+    {tool:'framework',arguments:{action:'correlate',profile:'react-native',sourceJobId:'$sourceJobId',operationId:'$operationId'},requiredInputs:['sourceJobId','operationId'],purpose:'直接消费停止任务；原始PID、tag及窗口内六阶段均须通过'}
+  ],completeWhen:['有新鲜窗口边界、完整进程身份及原始行号','只证明保留日志中自有协议的六阶段；旧rn-owned-v2始终不能认证历史归属']},
   {id:'framework-correlate',title:'消费框架采集任务',requiredInputs:['profile','sourceJobId','scriptId'],steps:[
     {tool:'jobs',arguments:{action:'status',jobId:'$sourceJobId'},guard:'完成且来源label为Frida status；此模板仅适用compose/kmp'},
     {tool:'framework',arguments:{action:'correlate',profile:'$profile',sourceJobId:'$sourceJobId',scriptId:'$scriptId'},purpose:'优先直接消费来源任务；WebView另用sourceJobs各角色与已支持contract'}

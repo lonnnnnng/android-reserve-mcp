@@ -1,4 +1,5 @@
 import { bundledRecipes } from './core/recipes.js';
+import { logcatWindow } from './core/logcat-window.js';
 import { readUtf8Page, readArtifactPage } from './core/utf8-page.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -42,6 +43,7 @@ export async function createContext(options = {}) {
   const adb = options.adb || deviceAdb;
   return { paths, jobs, adb, processIdentity: (args, signal) => readProcessIdentity(adb, args, signal), bootIdentity: (args, signal) => readBootId(adb, args, signal), sessionIdentities: new Map(), blockedSessions: new Set(), backend: options.backend || new Backend(options), webviews: options.webviews || new WebViews(options.adb, paths.workspace), nativeTargets: new NativeTargets(options.nativeFactory || (() => new Backend({ ...options, nativeEngine: true }))), sessions: new Set(), sessionTargets: new Map(), scripts: new Map(), javaObservers: new Map(), javaBridgeRoot: options.javaBridgeRoot, compileJava: options.javaCompiler || ((args, dir, signal) => compileJavaAgent(args, dir, signal, { bridgeRoot: options.javaBridgeRoot })),
     skillRoots: options.skillRoots || [path.join(os.homedir(), '.config/opencode/skills')],
+    logcatWindows: new Map(),
     async close() {
       if (this.closing) return this.closing;
       this.closing = (async () => {
@@ -60,6 +62,7 @@ export async function createContext(options = {}) {
           unresolvedFridaSessions: [...this.sessions], unresolvedNativeTargets: [...this.nativeTargets.targets.keys()],
           unconfirmedObservers: [...this.javaObservers].map(([sessionId, observer]) => ({ sessionId, scriptId: observer.scriptId, state: observer.state })) }));
         const taskCleanup = await jobs.close();
+        this.logcatWindows.clear();
         await Promise.all([
           attempt('WebView清理', () => this.webviews.close()),
           attempt('Native清理', () => this.nativeTargets.close({ timeoutMs })),
@@ -244,6 +247,8 @@ export async function native(context, args) {
 }
 
 export async function device(context, args) {
+  if (['logcat-start','logcat-stop'].includes(args.action)) return logcatWindow(context, args);
+  if (args.sessionId || args.allowLogMarker !== undefined) throw new Error('sessionId/allowLogMarker仅用于新鲜日志窗口');
   let parameters;
   if(args.captureProfile && (args.action!=='logcat'||args.captureProfile!=='rn-owned-v2'||!Number.isSafeInteger(args.pid)||args.pid<1||!/^com\.facebook\.react\.uiapp$/.test(args.packageName||'')))throw new Error('RN采集需要明确自有RNTester packageName与pid，仅支持logcat');
   if (args.action === 'list') parameters = ['devices', '-l'];

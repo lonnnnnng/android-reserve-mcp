@@ -25,6 +25,6 @@ public final class MainActivity extends Activity {
         private final StockStore store;
         CatalogBridge(StockStore store) { this.store = store; }
         @JavascriptInterface public void selectProduct(int sku) { store.selectProduct(sku); }
-        @JavascriptInterface public void updateInventory(int sku, int stock) { store.updateInventory(sku, stock); }
+        @JavascriptInterface public String updateInventory(int sku, int stock, String requestId) { return store.updateInventory(sku, stock, requestId); }
     }
 }

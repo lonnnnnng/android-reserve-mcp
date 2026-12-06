@@ -64,26 +64,51 @@ try{
   const shot=await adb(['shell','screencap -p | base64']);await fs.writeFile(path.join(root,name+'.png'),Buffer.from(shot.stdout.replace(/\s/g,''),'base64'));
   snapshots.push({name,jobId:dom.job.id,sha256:dom.value.sha256,processIdentity:dom.value.processIdentity});
  }
- await snapshot('home','浏览商品');await tap('#load');await snapshot('list','查看详情');await tap('#product-41');await snapshot('detail','库存待查询');await tap('#inventory');await snapshot('error','库存服务暂时不可用');await tap('#inventory');await snapshot('updated','可售库存：7 件');
+ await snapshot('home','浏览商品');await tap('#load');await snapshot('list','查看详情');await tap('#product-41');await snapshot('detail','库存待查询');await tap('#inventory');await snapshot('error','库存服务暂时不可用');
+ const failedInventory=server.requests.find(row=>row.path==='/api/inventory/41'&&row.status===503);assert.ok(failedInventory);
+ const errorStatus=await complete(frida,{action:'status',sessionId});
+ assert.equal(normal(errorStatus.value).messages.filter(m=>m.script_id===scriptId&&m.payload?.event==='java-enter'&&m.payload.hookId==='updateInventory').length,0,'503不能调用库存缓存更新');
+ const successIds=[];
+ for(const name of ['updated','refreshed']){
+  const beforeCount=server.requests.length;await tap('#inventory');
+  let response;
+  for(let i=0;i<40;i++){response=server.requests.slice(beforeCount).find(row=>row.path==='/api/inventory/41'&&row.status===200);if(response)break;await new Promise(r=>setTimeout(r,100));}
+  assert.ok(response);successIds.push(response.requestId);
+  // long: 两次成功的库存值相同；等待真实响应ID进入DOM，防止旧页面文本让第二次请求假通过。
+  await snapshot(name,'data-request-id="'+response.requestId+'"');
+ }
+ assert.equal(new Set(successIds).size,2);
  const network=await complete(webview,{action:'network',sessionId:webSession});status=await complete(frida,{action:'status',sessionId});
  assert.ok(sameProcess(network.value.processIdentity,status.value.processIdentity));
  const logs=await complete(device,{action:'logcat',serial,pid,packageName,rootRead:true,limit:50});assert.ok(sameProcess(logs.value.processIdentity,status.value.processIdentity));assert.equal(logs.value.logOwnership,'unverified-buffer');
- const rows=network.value.requests.filter(row=>new URL(row.url).pathname.startsWith('/api/'));assert.equal(rows.length,4);assert.deepEqual(rows.map(row=>row.response.status),[200,200,503,200]);
+ const rows=network.value.requests.filter(row=>new URL(row.url).pathname.startsWith('/api/'));assert.equal(rows.length,5);assert.deepEqual(rows.map(row=>row.response.status),[200,200,503,200,200]);
  const bodies=[];
  for(const row of rows){
   assert.ok(row.finished&&!row.failure);assert.ok(row.initiator.frames.some(frame=>frame.scriptId===main.scriptId&&frame.scriptObserved));
   const body=await complete(webview,{action:'body',sessionId:webSession,requestId:row.requestId});
   const requestId=Object.entries(row.response.headers).find(([key])=>key.toLowerCase()==='x-request-id')?.[1],serverRecord=server.requests.find(record=>record.requestId===requestId);assert.ok(serverRecord);assert.equal(serverRecord.status,row.response.status);assert.equal(body.value.sha256,serverRecord.bodySha256);
-  bodies.push({requestId:row.requestId,serverRequestId:requestId,jobId:body.job.id,sha256:body.value.sha256,status:row.response.status});
+  const value=JSON.parse(await fs.readFile(path.join(body.job.dir,body.value.artifact),'utf8'));
+  bodies.push({requestId:row.requestId,serverRequestId:requestId,jobId:body.job.id,sha256:body.value.sha256,status:row.response.status,value});
  }
  const events=normal(status.value).messages.filter(m=>m.script_id===scriptId).map(m=>m.payload),enters=events.filter(e=>e.event==='java-enter');
- assert.deepEqual(enters.map(e=>[e.hookId,e.arguments.map(a=>a.value)]),[['selectProduct',[41]],['updateInventory',[41,7]]]);
+ assert.deepEqual(enters.map(e=>[e.hookId,e.arguments.map(a=>a.value)]),[['selectProduct',[41]],...successIds.map(id=>['updateInventory',[41,7,id]])]);
  for(const enter of enters)assert.ok(events.some(e=>e.event==='java-exit'&&e.invocationId===enter.invocationId&&e.outcome==='return'));
- assert.equal(enters[0].receiverIdentity.objectId,enters[1].receiverIdentity.objectId);
+ assert.ok(enters.every(enter=>enter.receiverIdentity.objectId===enters[0].receiverIdentity.objectId));
+ const requestLinks=[];
+ for(const [index,requestId] of successIds.entries()){
+  const matches=bodies.filter(body=>body.serverRequestId===requestId);assert.equal(matches.length,1);const body=matches[0];assert.deepEqual(body.value,{sku:41,stock:7});
+  const enter=enters[index+1];assert.notEqual(enter.arguments[2].truncated,true);
+  const exits=events.filter(event=>event.event==='java-exit'&&event.invocationId===enter.invocationId);assert.equal(exits.length,1);const exit=exits[0];assert.notEqual(exit.returnValue?.truncated,true);
+  const receipt=JSON.parse(exit.returnValue.value);assert.deepEqual(receipt,{sku:41,stock:7,requestId});
+  const dom=snapshots.find(s=>s.name===(index?'refreshed':'updated')),domJob=await context.jobs.get(dom.jobId),domResult=JSON.parse(await fs.readFile(path.join(domJob.dir,'result.json'))),html=await fs.readFile(path.join(domJob.dir,domResult.artifact),'utf8');
+  assert.ok(html.includes('可售库存：7 件')&&html.includes('data-sku="41"')&&html.includes('data-request-id="'+requestId+'"'));assert.ok(!html.includes(failedInventory.requestId));
+  requestLinks.push({serverRequestId:requestId,cdpRequestId:body.requestId,bodyJobId:body.jobId,bodySha256:body.sha256,invocationId:enter.invocationId,receiverObjectId:enter.receiverIdentity.objectId,receipt,domJobId:dom.jobId,domSha256:dom.sha256});
+ }
  await tap('#back');await snapshot('back-to-list','查看详情');
- report={passed:true,serial,pid,processIdentity:opened.value.processIdentity,manifest,mappingId:mapping.metadata.mapId,markers,sourceJobId:source.job.id,networkJobId:network.job.id,logcatJobId:logs.job.id,fridaJobId:status.job.id,scriptId,selectors:hooks,bodies,snapshots,
+ report={passed:true,serial,pid,processIdentity:opened.value.processIdentity,manifest,mappingId:mapping.metadata.mapId,markers,sourceJobId:source.job.id,networkJobId:network.job.id,logcatJobId:logs.job.id,fridaJobId:status.job.id,errorFridaJobId:errorStatus.job.id,scriptId,selectors:hooks,bodies,snapshots,requestLinks,
   proven:['同一设备启动和进程代次内的WebView与Frida采集','CDP requestId到initiator scriptId及已取源码SHA','HTTP响应X-Request-ID与服务端日志、响应正文SHA一致','R8 marker/mapping与DEX runtimeSelector；Java精确调用和正常返回','同一StockStore receiver对象上的选择/库存写入方法收到参数并正常返回（不认证磁盘持久化）','真实点击后的列表、详情、503错误、重试成功、库存更新及返回列表快照'],
-  candidates:['JS异步fetch完成到Java桥调用的动态因果：现有记录只有业务字段、源码与独立调用边界，没有跨桥call ID','HTTP响应到DOM写入的具体异步执行边：正文值与页面一致，不证明任意调度器的动态调用链'],limitations:['自有Release验证App显式开放WebView调试、HTTP明文与限定keep规则','单POCO、单进程、单DEX业务样本；不是任意第三方生产App验收','报告由smoke直接校验，尚不是framework.correlate的通用业务合同','源码可重新构建，但debug签名/工具环境变化不承诺APK字节复现'],records};
+  requestIdentityProof:'两次相同库存值的不同真实HTTP响应ID，分别贯穿CDP响应/服务端正文SHA、精确Java入参及同调用正常返回回执、对应DOM快照；503没有缓存更新',
+  candidates:['JS Promise调度与JS到Java的连续执行栈未独立观测；显式HTTP身份传播不等于任意调度器的完整因果','响应到DOM写入的具体执行帧未采集；DOM属性证明快照中的身份一致'],limitations:['自有Release验证App显式开放WebView调试、HTTP明文与限定keep规则','单POCO、单进程、单DEX业务样本；不是任意第三方生产App验收','报告由smoke直接校验，尚不是framework.correlate的通用业务合同','源码可重新构建，但debug签名/工具环境变化不承诺APK字节复现'],records};
 }catch(error){report.error=String(error.stack||error);throw error;}
 finally{
  const cleanupErrors=[];

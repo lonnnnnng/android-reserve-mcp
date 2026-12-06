@@ -38,7 +38,12 @@ test('真实 stdio 握手、分组工具、APK/Manifest任务、分页及错误�
       return { ...JSON.parse(result.content[0].text), isError: result.isError };
     };
     const recipes = await call('guidance', {action:'recipes'});
-    assert.equal(recipes.recipes.length,4);
+    assert.equal(recipes.recipes.length,5);
+    const deviceTool=list.tools.find(t=>t.name==='device');
+    assert.equal(deviceTool.annotations.readOnlyHint,false);
+    assert.ok(deviceTool.inputSchema.properties.action.enum.includes('logcat-start'));
+    const fresh=await call('guidance',{action:'recipe',recipeId:'rn-fresh-capture'});
+    assert.equal(fresh.steps[0].arguments.allowLogMarker,true);
     const recipe = await call(recipes.nextSteps[0].tool,recipes.nextSteps[0].arguments);assert.equal(recipe.id,'apk-triage');
     const doctor = await call('doctor', {}); assert.equal(doctor.rea.started, false);
     assert.equal(doctor.analysisDependencies.bundletool.validation,'path-only');assert.equal(doctor.analysisDependencies.kotlin.length,2);

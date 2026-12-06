@@ -1,0 +1,383 @@
+{
+  "date": "2026-12-06",
+  "sourceVersion": "0.6.3-dev.0",
+  "publishedVersion": "0.6.2",
+  "clients": {
+    "pins": {
+      "opencode": "0.6.2",
+      "pi": "0.6.2"
+    },
+    "configBackup": true,
+    "otherConfigPreserved": true,
+    "npxVersionsVerified": true,
+    "npmGitHubBytesEqual": true,
+    "npmSha256": "b39364954280b54387ef5bb7d19deebe66d4ef5e735f40aa45c590d1cf773e8f",
+    "opencode": "isolated configuration with actual service entry connected",
+    "pi": {
+      "passed": true,
+      "modelUsed": false,
+      "adapter": "7.0.1",
+      "checks": [
+        "doctor version",
+        "four bundled recipes",
+        "APK inspect job",
+        "jobs status",
+        "artifacts pagination"
+      ]
+    },
+    "existingSessionsRequireRestart": true
+  },
+  "checks": {
+    "tests": {
+      "passed": 176,
+      "failed": 0
+    },
+    "syntax": "passed",
+    "packageManifest": "passed",
+    "installedTarball": {
+      "passed": true,
+      "mode": "protocol-only",
+      "protocol": {
+        "version": "0.6.3-dev.0",
+        "tools": 20
+      },
+      "recipes": {
+        "count": 5,
+        "personalSkillsRequired": false
+      },
+      "frameworkCorrelation": {
+        "status": "passed",
+        "contract": "rn-owned-v2",
+        "edges": 5
+      },
+      "cleanup": {
+        "records": 1,
+        "confirmed": true
+      },
+      "dualBindingFullInstallRepeated": false,
+      "report": "output/client-upgrade-062/installed-tarball-validation.json"
+    }
+  },
+  "rn": [
+    {
+      "path": "output/rn-fresh-20261206-r1/evidence.json",
+      "sha256": "fc43b0c8f93cc3c192178eb0545b7cae4d2d7912d279f7f8a4e8be3e3bf77825",
+      "passed": true,
+      "serial": "31936bb6",
+      "pid": 12806,
+      "apkSha256": "bf0b6bac4066ce0cbaeb3d2b0345f66a6a14b3eb6b02a0545311d0ba04ac44af",
+      "operationId": "rn-operation-93436730",
+      "captureProfile": "rn-owned-v3",
+      "windowProtocol": "initial-bracket-prototype",
+      "lineNumbers": [
+        11,
+        12,
+        13,
+        14,
+        15,
+        33
+      ],
+      "window": {
+        "id": "0d4fb588-4a01-4b52-8f16-79eeb5218189",
+        "buffer": "main",
+        "closed": true,
+        "beginConfirmed": true,
+        "begin": "12-06 14:06:47.598 13082 13082 I AndroidReserveWindow: AR_WINDOW_BEGIN:0d4fb588-4a01-4b52-8f16-79eeb5218189",
+        "beginLine": 10,
+        "endLine": 34,
+        "identityBefore": {
+          "serial": "31936bb6",
+          "pid": 12806,
+          "bootId": "ef8ec188-1e98-407f-8b70-38071d83c8ac",
+          "starttime": "31242589",
+          "packageName": "com.facebook.react.uiapp",
+          "cmdline": "com.facebook.react.uiapp"
+        },
+        "identityAfter": {
+          "serial": "31936bb6",
+          "pid": 12806,
+          "bootId": "ef8ec188-1e98-407f-8b70-38071d83c8ac",
+          "starttime": "31242589",
+          "packageName": "com.facebook.react.uiapp",
+          "cmdline": "com.facebook.react.uiapp"
+        },
+        "elapsedMs": 5504.585458000001
+      },
+      "chainEdges": 5,
+      "cleanupConfirmed": true
+    },
+    {
+      "path": "output/rn-fresh-20261206-r2/evidence.json",
+      "sha256": "d68e51a647a1f51eca7a5d6de17b0c79b4fb6e2aad8d5b73b915ba615bdd268e",
+      "passed": true,
+      "serial": "31936bb6",
+      "pid": 13574,
+      "apkSha256": "bf0b6bac4066ce0cbaeb3d2b0345f66a6a14b3eb6b02a0545311d0ba04ac44af",
+      "operationId": "rn-operation-15933489",
+      "captureProfile": "rn-owned-v3",
+      "windowProtocol": "logcat-main-window-v1",
+      "lineNumbers": [
+        13,
+        14,
+        15,
+        16,
+        17,
+        35
+      ],
+      "window": {
+        "protocol": "logcat-main-window-v1",
+        "id": "5d32d887-68ed-4f82-a52f-35f731822176",
+        "buffer": "main",
+        "closed": true,
+        "beginConfirmed": true,
+        "begin": "12-06 14:22:55.982 13838 13838 I AndroidReserveWindow: AR_WINDOW_BEGIN:5d32d887-68ed-4f82-a52f-35f731822176",
+        "beginLine": 12,
+        "endLine": 36,
+        "identityBefore": {
+          "serial": "31936bb6",
+          "pid": 13574,
+          "bootId": "ef8ec188-1e98-407f-8b70-38071d83c8ac",
+          "starttime": "31339428",
+          "packageName": "com.facebook.react.uiapp",
+          "cmdline": "com.facebook.react.uiapp"
+        },
+        "identityAfter": {
+          "serial": "31936bb6",
+          "pid": 13574,
+          "bootId": "ef8ec188-1e98-407f-8b70-38071d83c8ac",
+          "starttime": "31339428",
+          "packageName": "com.facebook.react.uiapp",
+          "cmdline": "com.facebook.react.uiapp"
+        },
+        "elapsedMs": 5831.034459,
+        "lineLimit": 500
+      },
+      "chainEdges": 5,
+      "cleanupConfirmed": true
+    }
+  ],
+  "catalog": {
+    "passed": true,
+    "serial": "31936bb6",
+    "pid": 14343,
+    "processIdentity": {
+      "serial": "31936bb6",
+      "pid": 14343,
+      "bootId": "ef8ec188-1e98-407f-8b70-38071d83c8ac",
+      "starttime": "31399027",
+      "packageName": "dev.androidreserve.catalog",
+      "cmdline": "dev.androidreserve.catalog"
+    },
+    "mappingId": "8c9b60db0bb44ee71493555757568964c03cdccee947d416280d50e27b3898e5",
+    "markers": [
+      {
+        "backend": "dex",
+        "compilation-mode": "release",
+        "has-checksums": false,
+        "min-api": 24,
+        "pg-map-id": "8c9b60db0bb44ee71493555757568964c03cdccee947d416280d50e27b3898e5",
+        "r8-mode": "full",
+        "version": "8.13.17"
+      }
+    ],
+    "selectors": [
+      {
+        "id": "selectProduct",
+        "className": "a.b",
+        "methodName": "a",
+        "argumentTypes": [
+          "int"
+        ],
+        "returnType": "void",
+        "captureReceiver": true
+      },
+      {
+        "id": "updateInventory",
+        "className": "a.b",
+        "methodName": "b",
+        "argumentTypes": [
+          "int",
+          "int",
+          "java.lang.String"
+        ],
+        "returnType": "java.lang.String",
+        "captureReceiver": true
+      }
+    ],
+    "requestLinks": [
+      {
+        "serverRequestId": "643c774d-28ed-475a-912a-85ff537be827",
+        "cdpRequestId": "14368.8",
+        "bodyJobId": "6be52886-4bae-4284-835d-3d9c3c27c00a",
+        "bodySha256": "a1c0aec1fe7b038c5de5105c15dc709f20abecdf8c66fc45bb1ff6f050ff8a3d",
+        "invocationId": "ca7fef89-8068-4647-a024-7d9530d6a6be:java:2",
+        "receiverObjectId": "ca7fef89-8068-4647-a024-7d9530d6a6be:object:1",
+        "receipt": {
+          "sku": 41,
+          "stock": 7,
+          "requestId": "643c774d-28ed-475a-912a-85ff537be827"
+        },
+        "domJobId": "1fc7c799-6876-4239-b200-4c1931daebed",
+        "domSha256": "b012df319f7378ad013a3737de2da9c12f3c417218108bbb5ae4346b1996a8f6"
+      },
+      {
+        "serverRequestId": "2c4c6840-e62c-42e5-a820-c2a0b021074a",
+        "cdpRequestId": "14368.9",
+        "bodyJobId": "594f38df-44bf-405a-a8f1-d208045072dc",
+        "bodySha256": "a1c0aec1fe7b038c5de5105c15dc709f20abecdf8c66fc45bb1ff6f050ff8a3d",
+        "invocationId": "ca7fef89-8068-4647-a024-7d9530d6a6be:java:3",
+        "receiverObjectId": "ca7fef89-8068-4647-a024-7d9530d6a6be:object:1",
+        "receipt": {
+          "sku": 41,
+          "stock": 7,
+          "requestId": "2c4c6840-e62c-42e5-a820-c2a0b021074a"
+        },
+        "domJobId": "66d6f8d5-f0b5-426d-8185-18da25bbbba3",
+        "domSha256": "3803145aff5777a9077a5c3d821bd69a0fcee765cd67e61603560e4d60355cde"
+      }
+    ],
+    "requestIdentityProof": "两次相同库存值的不同真实HTTP响应ID，分别贯穿CDP响应/服务端正文SHA、精确Java入参及同调用正常返回回执、对应DOM快照；503没有缓存更新",
+    "candidates": [
+      "JS Promise调度与JS到Java的连续执行栈未独立观测；显式HTTP身份传播不等于任意调度器的完整因果",
+      "响应到DOM写入的具体执行帧未采集；DOM属性证明快照中的身份一致"
+    ],
+    "limitations": [
+      "自有Release验证App显式开放WebView调试、HTTP明文与限定keep规则",
+      "单POCO、单进程、单DEX业务样本；不是任意第三方生产App验收",
+      "报告由smoke直接校验，尚不是framework.correlate的通用业务合同",
+      "源码可重新构建，但debug签名/工具环境变化不承诺APK字节复现"
+    ]
+  },
+  "catalogBuild": {
+    "applicationId": "dev.androidreserve.catalog",
+    "version": "1.0",
+    "build": {
+      "agp": "8.13.1",
+      "gradle": "9.5.1",
+      "minify": true,
+      "signing": "local Android debug keystore"
+    },
+    "sources": [
+      {
+        "path": "app/build.gradle.kts",
+        "sha256": "dc89c397c01fd33975d2a45c4015cdadd618f8c821f437ae38ae65b6e6301fc4"
+      },
+      {
+        "path": "app/rules.pro",
+        "sha256": "50304b51e7c1a767480c96506f1d93f889a13243116fd25e7ce33a3ceec3c29b"
+      },
+      {
+        "path": "app/src/main/AndroidManifest.xml",
+        "sha256": "3479b709c782f9d400bb64a8ff7a642244c9fa322bc3cf3811f4c1b154b0647b"
+      },
+      {
+        "path": "app/src/main/assets/app.js",
+        "sha256": "4c34e8f1e6e446f61448059a3a08c9ba7459f8fa3ccff987c10cdb310c5e3ff2"
+      },
+      {
+        "path": "app/src/main/assets/index.html",
+        "sha256": "8891a5d945a6297748817af3c35da0d84ec674bf0e00fb8255d85113e1fe3e69"
+      },
+      {
+        "path": "app/src/main/java/dev/androidreserve/catalog/MainActivity.java",
+        "sha256": "1ddd1e038cabed2b8912473db0f412ded9c65428ab5601fe9c9841811ed7a29e"
+      },
+      {
+        "path": "app/src/main/java/dev/androidreserve/catalog/StockStore.java",
+        "sha256": "2a8c3714e67f9a7c6db628ecf1ccaa784eecda63a10069d86927cb4df5ee6301"
+      },
+      {
+        "path": "build.gradle.kts",
+        "sha256": "47fcc1ee9d47734a776ec950333735110374c69440c9883516ae28ec00aeefb3"
+      },
+      {
+        "path": "gradle.properties",
+        "sha256": "526e7d3f92e04315ac105c8e309c5204c286254fb2df9b3bd28147a831e12d66"
+      },
+      {
+        "path": "settings.gradle.kts",
+        "sha256": "5a65842c600cf1ddbf8803e258595e4e159542d03a2a22a177bba1dee3c07df9"
+      }
+    ],
+    "mappingIntegrity": {
+      "algorithm": "SHA-256",
+      "bodyOffset": 302,
+      "declared": "8c9b60db0bb44ee71493555757568964c03cdccee947d416280d50e27b3898e5",
+      "actual": "8c9b60db0bb44ee71493555757568964c03cdccee947d416280d50e27b3898e5",
+      "matched": true
+    },
+    "artifacts": [
+      {
+        "path": "app/build/outputs/apk/release/app-release.apk",
+        "bytes": 10046,
+        "sha256": "f63f9f90d2db4279e1a5562d318ce9df42a8a02e1098f7bc233bdba1d0970704"
+      },
+      {
+        "path": "app/build/outputs/mapping/release/mapping.txt",
+        "bytes": 1902,
+        "sha256": "1a996c7a2b27702addc4226b9cb33c27b684efed18950bf240d6c54315e6a741"
+      }
+    ]
+  },
+  "catalogHttpStatuses": [
+    200,
+    200,
+    503,
+    200,
+    200
+  ],
+  "catalogSnapshots": [
+    "home",
+    "list",
+    "detail",
+    "error",
+    "updated",
+    "refreshed",
+    "back-to-list"
+  ],
+  "cleanup": {
+    "frida-server-17.23.2-ar-mcp": {
+      "stopped": true
+    },
+    "com.facebook.react.uiapp": {
+      "stopped": true
+    },
+    "dev.androidreserve.catalog": {
+      "stopped": true
+    },
+    "reverseList": "",
+    "8081Closed": true,
+    "18765Closed": true
+  },
+  "artifacts": [
+    {
+      "path": "output/catalog-request-device-20261206-r1/validation.json",
+      "sha256": "1a8593738d7d09d5acdb09f6c86eaf3853e97dff987dcc378335011eaa6c3d30"
+    },
+    {
+      "path": "output/client-upgrade-062/pi-codemode-sdk.json",
+      "sha256": "965cae716e26ebd24ed67d8de4913d84a8019b85acf4813e8cc32fb1a5e9da43"
+    },
+    {
+      "path": "output/client-upgrade-062/opencode-list.log",
+      "sha256": "7e5336e018a746d669d708223fabc76fcd8fce04b4b036215be9360cf319d856"
+    },
+    {
+      "path": "output/client-upgrade-062/tests-final.log",
+      "sha256": "d3448289bbfdd8c1e3e4f5653d0f71d5cbc1bcd7f78bb36bf2078c97d4cc2026"
+    },
+    {
+      "path": "output/client-upgrade-062/cleanup.json",
+      "sha256": "6d588f5cb72b8f122a8dedeee4b598f0752fbfec78fba90c37a077dc77ac775c"
+    },
+    {
+      "path": "output/client-upgrade-062/installed-tarball-validation.json",
+      "sha256": "b3a8fefcda1c0ab3e3c1b1257c8e46b64572c6ac7595b1c90113282eaf272439"
+    }
+  ],
+  "publication": {
+    "newRelease": false,
+    "newNpmPublication": false,
+    "clientPinsRemain": "0.6.2"
+  }
+}

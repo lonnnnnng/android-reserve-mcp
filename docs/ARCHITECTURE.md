@@ -74,3 +74,7 @@ packages.js/package-set.py负责显式安装集合、签名/依赖验证、前�
 process-identity.js共享boot/stat/cmdline/stat/boot采样与完整比较；Frida、WebView与指定PID的logcat复用。身份用于采集归属，不证明跨工具因果。旧证据缺字段降级，RN历史缓冲行归属未验证时partial。
 
 recipes.js随包提供固定工作流；Jobs给出可执行nextSteps，artifact与raw DEX结果继续指向报告，utf8-page.js处理有界文本/二进制页。副作用派发独立收取资源句柄，清理失败留下error.json与close入口；任务操作返回后进入提交边界，不把已提交资源藏在后到的取消终态。
+
+## 0.6.3-dev.0新鲜日志窗口
+
+logcat-window.js只为自有RNTester创建本实例持有的有界窗口，最多8个、120秒，不持有常驻ADB进程。显式allowLogMarker后向main写随机BEGIN，确认可见及同进程身份才返回ready；stop只接受窗口ID，写一次END并读取main固定tag，前后代次一致才进入来源验证。边界最多读三次，避免异步入缓冲的短暂不可见；不重复写边界、不清缓冲。读取上限512000字节，窗口内最多500行，超限/边界缺失/历史输入不生成通过链。取消释放预留，队列未接受stop时可重试，接受后一次性消费。完整原文与行号保留；共享进程、同窗口和自有六阶段协议分别核对，不承诺日志从未丢失或恶意来源认证。

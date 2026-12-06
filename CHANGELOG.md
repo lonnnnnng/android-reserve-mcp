@@ -1,5 +1,13 @@
 # 变更记录
 
+## 0.6.3-dev.0 — 未发布
+
+- OpenCode/Pi升级并固定已发布0.6.2；npm与GitHub制品一致，Pi codemode验证doctor、recipes、任务状态与分页。
+- 自有RN增加logcat-start/stop新鲜main窗口、显式标记许可、120秒期限和起止进程身份；rn-owned-v3按原始行号核对边界内事件，旧v2继续partial。
+- 增加rn-fresh-capture内置流程，device工具声明标记写入副作用；完善取消、排队、边界延迟、截断及预算拒绝。第三方inspector脚本移除点击入口。
+- Catalog真实HTTP请求ID传入Java库存缓存并返回回执，页面消费回执；POCO验证503无缓存更新以及两次同库存、不同请求ID的传播证据，不宣称通用异步执行图。
+- 验证和边界见docs/NEXT-ITERATION-20261206.md。
+
 ## 0.6.2 — 2026-12-05
 
 - OpenCode/Pi升级到已发布0.6.1；当前源码增加跨Frida/WebView/logcat的共享进程身份和代次拒绝，历史RN缓冲日志缺归属时partial。

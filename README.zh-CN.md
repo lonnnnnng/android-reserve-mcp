@@ -1,7 +1,7 @@
 # android-reserve-mcp
 
 > 0.6.2新增跨工具进程身份、清理诊断、内置Agent流程和无损分页，见[发布与迁移说明](docs/RELEASE-062-20261205.md)。
-> GitHub与npm分开发布；npm 0.6.2上线前，现有OpenCode/Pi客户端保持0.6.1。
+> npm 0.6.2已发布，本机OpenCode/Pi已升级并验证；源码现为未发布的0.6.3-dev.0，见[本轮进展与证据](docs/NEXT-ITERATION-20261206.md)。
 
 [English](README.md)
 
@@ -11,14 +11,14 @@
 
 服务不把 APK 上传到云端，也不会自动选择设备、自动安装应用、静默注入第三方脚本或把静态候选说成运行事实。长任务使用有界 workspace 保存任务、日志、报告和证据图。
 
-当前版本是 `0.6.2`：
+当前正式版为 `0.6.2`；源码开发版为 `0.6.3-dev.0`（未发布）：
 
 - GitHub：[v0.6.2](https://github.com/lonnnnnng/android-reserve-mcp/releases/tag/v0.6.2)
 - npm：`android-reserve-mcp@0.6.2`
 - Node.js：`>=26.12.1`
 - MCP 顶层工具：20 个
 
-npm安装命令需等待0.6.2发布后使用；此前可运行v0.6.2 tag源码。
+2026-12-06已核对npm 0.6.2与GitHub Release tarball字节完全一致。
 
 ## 有什么能力
 

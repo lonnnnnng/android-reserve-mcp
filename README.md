@@ -1,7 +1,7 @@
 # android-reserve-mcp
 
 > 0.6.2 adds shared process identity, reliable cleanup diagnostics, bundled Agent workflows and lossless artifact paging. See the [release and migration notes](docs/RELEASE-062-20261205.md).
-> GitHub and npm are published separately. Existing OpenCode/Pi clients remain on npm 0.6.1 until 0.6.2 is published.
+> npm 0.6.2 is published and the local OpenCode/Pi clients have been verified on it. The source branch is now 0.6.3-dev.0; see the [unreleased progress and evidence](docs/NEXT-ITERATION-20261206.md).
 
 [简体中文](README.zh-CN.md)
 
@@ -11,14 +11,14 @@
 
 The server does not upload APKs to a cloud service. It does not select devices, install applications, silently inject scripts into third-party APKs, or promote static candidates to runtime facts. Long-running work is stored in a bounded workspace with jobs, logs, reports, and evidence graphs.
 
-Current version: `0.6.2`.
+Current release: `0.6.2`. Source development version: `0.6.3-dev.0` (unreleased).
 
 - GitHub: [v0.6.2](https://github.com/lonnnnnng/android-reserve-mcp/releases/tag/v0.6.2)
 - npm: `android-reserve-mcp@0.6.2`
 - Node.js: `>=26.12.1`
 - Top-level MCP tools: 20
 
-npm 0.6.2 must be published before the npm install command below is usable. Until then, use the v0.6.2 source tag.
+npm 0.6.2 and the GitHub release tarball were verified byte-for-byte on 2026-12-06.
 
 ## Capabilities
 

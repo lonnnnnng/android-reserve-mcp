@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { run, tool, checked } from '../src/core/process.js';
-import { correlateRnNativeFabricCausal, selectRnInspectorPage } from '../src/core/rn-cdp.js';
+import { correlateRnNativeFabricCausal, selectRnInspectorPage, parseRnLogcatCapture } from '../src/core/rn-cdp.js';
 import { createContext,device,framework } from '../src/actions.js';
 import { completeJob } from './smoke-utils.mjs';
 
@@ -106,6 +106,7 @@ const evidence = {
   fabric: { passed: false, results: {}, causal: { passed: false } },
   limitation: 'POCO debug fixture运行证据；不代表任意第三方APK自动注入、任意RN版本或完整Fabric事件图。',
 };
+let context;
 
 try {
   await adb(['get-state']);
@@ -132,8 +133,11 @@ try {
   assert.ok(beforeCommit, '缺少点击前提交标记');
   const pid = Number((await adb(['shell','pidof',packageName])).stdout.trim());
   assert.ok(Number.isSafeInteger(pid) && pid > 0);
-  const captureId = crypto.randomUUID();
-  const beforeLogs = (await adb(['logcat','-d','--pid='+pid,'-v','threadtime','-s','RNReserveCausal:I','RNReserveFabric:I','ReactNativeJS:I'])).stdout;
+  context=await createContext({workspace:path.join(workspace,'mcp-work'),allowedRoots:[workspace],disabled:true});
+  const jobs=[];
+  // long: 正式工具确认唯一开始标记及启动代次后再点按，旧缓冲中的同PID事件不能补齐本次业务链。
+  const opened=await completeJob(context,device(context,{action:'logcat-start',serial,pid,packageName,captureProfile:'rn-owned-v3',allowLogMarker:true,rootRead:process.env.ANDROID_RESERVE_ROOT_READ==='1'}),jobs);
+  assert.equal(opened.value.ready,true);
   const trigger = await tapNode(xml, node => node['content-desc'] === 'SET OPACITY' || node.text === 'SET OPACITY', 'SET OPACITY');
   let committed;
   for(let attempt=0;attempt<20;attempt++) {
@@ -144,19 +148,11 @@ try {
   assert.ok(committed?.commitSequence>0,'没有收到Fabric回执后的提交');
   const afterPid=Number((await adb(['shell','pidof',packageName])).stdout.trim());
   assert.equal(afterPid,pid,'同一次操作期间进程发生变化');
-  const logs=(await adb(['logcat','-d','--pid='+pid,'-v','threadtime','-s','RNReserveCausal:I','RNReserveFabric:I','ReactNativeJS:I'])).stdout;
-  assert.ok(!beforeLogs.includes(committed.operationId),'操作ID已出现在点击前日志，拒绝复用');
-  const events=[];
-  for(const [index,line] of logs.split('\n').entries()) {
-    if(!line.includes(committed.operationId))continue;
-    const js=line.match(/RN_CHAIN_STAGE (jsi-call|native-echo|fabric-ack|render-commit) (rn-operation-\d+)(?: sequence=(\d+))?/);
-    const marker=line.match(/native-marker=(RN_NATIVE_MARKER:(rn-operation-\d+))/);
-    const fabric=line.match(/fabric-operation=(rn-operation-\d+) view=(\d+)/);
-    const common={captureId,pid,sequence:index+1,raw:line};
-    if(js)events.push({...common,stage:js[1],operationId:js[2],...(js[3]?{commitSequence:Number(js[3])}:{})});
-    else if(marker)events.push({...common,stage:'native-marker',operationId:marker[2],marker:marker[1]});
-    else if(fabric)events.push({...common,stage:'fabric-event',operationId:fabric[1],viewId:Number(fabric[2])});
-  }
+  const capture=await completeJob(context,device(context,{action:'logcat-stop',sessionId:opened.value.sessionId}),jobs);
+  const captureId=capture.job.id,logs=capture.value.stdout;
+  const parsed=parseRnLogcatCapture(capture.value,{operationId:committed.operationId,captureId});
+  assert.deepEqual(parsed.reasons,[]);
+  const events=parsed.events;
   assert.ok(committed.commitSequence > beforeCommit.commitSequence, '提交序号未前进');
   assert.equal(events.find(row=>row.stage==='render-commit')?.commitSequence,committed.commitSequence,'UI与日志提交序号不符');
   evidence.events=events;
@@ -166,13 +162,10 @@ try {
   await fs.writeFile(path.join(workspace,'logcat.txt'),logs);
   await fs.writeFile(path.join(workspace,'ui-after.xml'),xml);
   assert.equal(evidence.causal.status,'passed',JSON.stringify(evidence.causal));
-  // long: 用正式只读logcat任务再次取得同一操作，验证Agent无需手工解析或复制事件。
-  const context=await createContext({workspace:path.join(workspace,'mcp-work'),allowedRoots:[workspace],disabled:true}),jobs=[];
-  try {
-    const capture=await completeJob(context,device(context,{action:'logcat',serial,pid,packageName,captureProfile:'rn-owned-v2',limit:500}),jobs);
-    const linked=await completeJob(context,framework(context,{action:'correlate',profile:'react-native',sourceJobId:capture.job.id,operationId:committed.operationId}),jobs);
-    assert.equal(linked.value.status,'passed',JSON.stringify(linked.value.reasons));evidence.mcpCorrelation={sourceJobId:capture.job.id,jobId:linked.job.id,result:linked.value,jobs};
-  }finally{evidence.mcpCleanup=await context.close();assert.equal(evidence.mcpCleanup.closed,true);}
+  const linked=await completeJob(context,framework(context,{action:'correlate',profile:'react-native',sourceJobId:capture.job.id,operationId:committed.operationId}),jobs);
+  assert.equal(linked.value.status,'passed',JSON.stringify(linked.value.reasons));
+  evidence.mcpCorrelation={startJobId:opened.job.id,sourceJobId:capture.job.id,jobId:linked.job.id,result:linked.value,jobs};
+  evidence.mcpCleanup=await context.close();assert.equal(evidence.mcpCleanup.closed,true);context=null;
   evidence.cxx={passed:true};evidence.fabric={passed:true};evidence.passed=true;
   console.log(JSON.stringify({passed:true,pid,operationId:committed.operationId,events:events.length}));
 
@@ -182,6 +175,7 @@ try {
   await fs.writeFile(path.join(workspace, 'evidence.json'), JSON.stringify(evidence, null, 2) + '\n');
   throw error;
 } finally {
+  if(context) evidence.mcpCleanup=await context.close();
   await fs.mkdir(workspace, { recursive: true });
   await fs.writeFile(path.join(workspace, 'evidence.json'), JSON.stringify(evidence, null, 2) + '\n');
   await adb(['shell', 'am', 'force-stop', packageName]).catch(() => {});

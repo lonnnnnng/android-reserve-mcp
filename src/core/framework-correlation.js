@@ -39,7 +39,7 @@ export async function frameworkCorrelation(context, args) {
       if(sourceJob.state==='partial')sourceReasons.push('source-job-partial');
       if(args.profile==='react-native'){
         const parsed=parseRnLogcatCapture(value,{operationId:args.operationId,captureId:sourceJob.id});events=parsed.events;sourceReasons.push(...parsed.reasons);
-        source={file:'correlation-input.json',jsonPointer:'/stdout',jobId:sourceJob.id,operationId:args.operationId,lineNumbers:events.map(row=>row.sequence)};
+        source={file:'correlation-input.json',jsonPointer:'/stdout',jobId:sourceJob.id,operationId:args.operationId,lineNumbers:events.map(row=>row.sequence),captureProfile:value.capture?.profile,processIdentity:value.capture?.processIdentity,...(value.capture?.window?{window:value.capture.window}:{})};
       }else{
         const projected=fridaCapture(value,args.scriptId);events=projected.events;sourceReasons.push(...projected.reasons);
         source={file:'correlation-input.json',jsonPointer:'/structuredContent/normalized_result/messages',jobId:sourceJob.id,...projected.source};

@@ -1,5 +1,7 @@
 # Android Reserve MCP 路线图
 
+> 最新：npm 0.6.2客户端升级、自有RN新鲜窗口和Catalog真实请求身份传播已推进，源码为未发布0.6.3-dev.0。见[2026-12-06进展](NEXT-ITERATION-20261206.md)。
+
 > 当前0.6.2发布范围、进程身份和Agent迁移见[RELEASE-062-20261205.md](RELEASE-062-20261205.md)。下方按历史版本保留原验收记录。
 
 > 最新工作树增量与0.6.1客户端升级见[NEXT-ITERATION-20261205.md](NEXT-ITERATION-20261205.md)。下文为历史快照。

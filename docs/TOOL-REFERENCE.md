@@ -2,7 +2,18 @@
 
 `android-reserve-mcp` 当前向 MCP 客户端暴露 20 个顶层工具。每个顶层工具内部再通过 `action` 选择具体操作；不要把内部 action 数量误认为 MCP 工具数量。
 
-0.6.2新增 processIdentity、recipes、nextSteps 与 base64 读取；迁移边界见[发布说明](RELEASE-062-20261205.md)。
+0.6.2新增 processIdentity、recipes、nextSteps 与 base64 读取；迁移边界见[发布说明](RELEASE-062-20261205.md)。源码0.6.3-dev.0新增下述RN新鲜窗口，尚未进入正式npm。
+
+## 开发版：RN新鲜日志窗口
+
+用`guidance.recipe(recipeId="rn-fresh-capture")`取得第五种流程。顶层工具仍为20个；device因新增显式日志写入模式，readOnlyHint=false。
+
+1. `device {action:"logcat-start", serial, pid, packageName:"com.facebook.react.uiapp", captureProfile:"rn-owned-v3", allowLogMarker:true, rootRead:false}`。读取任务结果，确认ready=true并保存sessionId。受保护proc按已有授权显式rootRead:true。
+2. 在开始后120秒内操作自有App，并取得真实operationId。
+3. `device {action:"logcat-stop", sessionId, limit:500}`。停止只消费一次，不能覆盖serial/pid/rootRead；limit为窗口内固定tag日志行数上限，读取原文另有512000字节预算。队列尚未接受停止任务时可重试；接受后失败需新开窗口。
+4. `framework {action:"correlate", profile:"react-native", sourceJobId:停止任务ID, operationId}`。读取status、reasons、chain及source中的窗口/行号，partial时不能当作完整链。
+
+仅写本服务随机起止诊断标记，不清理日志。读取限main及四个固定tag，不以墙钟或PID单独判断历史归属。起止标记不可见、重复、反序、身份改变、取消、期限和预算异常均拒绝通过。旧`logcat + rn-owned-v2`仍返回partial。新窗口只认证可信ADB/logd中保留记录的区间与进程，不证明无丢日志、APK构建身份或第三方任意框架语义。
 
 ## 统一调用规则
 
