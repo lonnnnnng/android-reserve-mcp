@@ -1,7 +1,7 @@
 # android-reserve-mcp
 
-> 0.6.2新增跨工具进程身份、清理诊断、内置Agent流程和无损分页，见[发布与迁移说明](docs/RELEASE-062-20261205.md)。
-> npm 0.6.2已发布，本机OpenCode/Pi已升级并验证；源码现为未发布的0.6.3-dev.0，见[本轮进展与证据](docs/NEXT-ITERATION-20261206.md)。
+> 0.6.3新增RN新鲜窗口、Catalog/OkHttp业务关联、DEX观测计划和可离线重算报告，见[发布与迁移说明](docs/RELEASE-063-20261206.md)。
+> GitHub版本为0.6.3；npm由维护者手动上传，本机OpenCode/Pi仍固定已验证的0.6.2。
 
 [English](README.md)
 
@@ -11,16 +11,18 @@
 
 服务不把 APK 上传到云端，也不会自动选择设备、自动安装应用、静默注入第三方脚本或把静态候选说成运行事实。长任务使用有界 workspace 保存任务、日志、报告和证据图。
 
-当前正式版为 `0.6.2`；源码开发版为 `0.6.3-dev.0`（未发布）：
+当前GitHub/源码版本为 `0.6.3`；npm仍为 `0.6.2`（0.6.3待维护者手动上传）：
 
-- GitHub：[v0.6.2](https://github.com/lonnnnnng/android-reserve-mcp/releases/tag/v0.6.2)
+- GitHub：[v0.6.3](https://github.com/lonnnnnng/android-reserve-mcp/releases/tag/v0.6.3)
 - npm：`android-reserve-mcp@0.6.2`
 - Node.js：`>=26.12.1`
 - MCP 顶层工具：20 个
 
-2026-12-06已核对npm 0.6.2与GitHub Release tarball字节完全一致。
+2026-12-06已核对npm 0.6.2与GitHub v0.6.2 tarball字节完全一致。
 
 ## 有什么能力
+
+0.6.3新增自有Catalog请求→Java回执→DOM正式关联、缺口补采指引、DEX观测计划、固定OkHttp 4.12.0样本及Markdown/离线重算报告。仍为20个顶层工具，内置流程增至8种，调用与边界见[业务分析说明](docs/BUSINESS-ANALYSIS-20261206.md)。
 
 ### Android 产物和静态分析
 
@@ -62,10 +64,10 @@
 | `doctor` | `deep: true` 参数 | 检查路径、依赖和允许目录；深度模式实际导入 binding、编译 Java 模板、握手 REA |
 | `apk` | `inspect`、`signature`、`manifest` | 读取 APK ZIP、DEX、ABI、签名、Manifest 和哈希 |
 | `decode` | `jadx`、`apktool`、`both` | 导出 Java、资源和 smali 到独立任务目录 |
-| `dex` | `classes`、`class`、`method`、`references`、`kotlin` | 查询 DEX、引用、Kotlin metadata、Compose 候选和注解 |
+| `dex` | `classes`、`class`、`method`、`references`、`kotlin`、`observe-plan` | 查询 DEX，并生成待运行时核对的观测模板 |
 | `packages` | `inspect`、`validate`、`decode`、`aab-manifests`、`select` | 检查 APKS/AAB/split 一致性、依赖和设备选择 |
 | `managed` | `inspect`、`extract` | 读取 .NET assembly store、ELF payload、LZ4/Zstd 等有界容器 |
-| `evidence` | `merge`、`query` | 合并任务证据，按哈希、签名和调用 ID 查询 |
+| `evidence` | `merge`、`query`、`report` | 查询证据，导出自有Catalog/OkHttp报告与离线重算包 |
 | `webview` | `discover`、`open`、`scripts`、`source`、`dom`、`network`、`body`、`close` | 采集已开放调试 WebView 的页面、脚本、网络和正文 |
 | `search` | 无 | 在已导出的源码目录中搜索文本或正则 |
 | `resources` | `strings`、`view-events` | 分页读取字符串和 XML `android:onClick` 候选 |
@@ -73,7 +75,7 @@
 | `artifact` | `inspect`、`extract` | 识别产物、嵌套包、ABI、框架候选并定向提取 |
 | `script` | `index`、`format`、`map` | 静态索引 JS/TS/JSX/Flow 函数、调用点和 source map |
 | `framework` | `engines`、`probe`、`analyze`、`channels`、`correlate` | 调用固定 Hermes、Flutter、ILSpy、Godot 等框架分析器 |
-| `device` | `list`、`inspect`、`packages`、`processes`、`logcat` | 只读访问明确 serial 的 ADB 设备 |
+| `device` | `list`、`inspect`、`packages`、`processes`、`logcat`、`logcat-start`、`logcat-stop` | 访问明确 serial 的 ADB 设备；新鲜RN窗口需显式允许日志标记写入 |
 | `frida` | `devices`、`processes`、`attach`、`spawn`、`load`、`runtime`、`java-methods`、`trace-java`、`trace-java-group`、`trace-mono`、`trace-jni`、`trace-native`、`resume`、`status`、`unload`、`close` | 运行 Java/JNI/Native/Mono 和 Promise 边界观测 |
 | `rebuild` | `build`、`sign` | 重建 apktool 工程、zipalign、签名和复验 |
 | `jobs` | `list`、`status`、`cancel` | 查询、取消和回收长任务 |
@@ -102,7 +104,7 @@ node "$(npm root -g)/android-reserve-mcp/src/cli.js" \
 ### 从源码运行
 
 ```zsh
-git clone --branch v0.6.2 https://github.com/lonnnnnng/android-reserve-mcp.git
+git clone --branch v0.6.3 https://github.com/lonnnnnng/android-reserve-mcp.git
 cd android-reserve-mcp
 npm ci --ignore-scripts
 node src/cli.js --version

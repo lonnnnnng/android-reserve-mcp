@@ -2,11 +2,11 @@
 
 `android-reserve-mcp` 当前向 MCP 客户端暴露 20 个顶层工具。每个顶层工具内部再通过 `action` 选择具体操作；不要把内部 action 数量误认为 MCP 工具数量。
 
-0.6.2新增 processIdentity、recipes、nextSteps 与 base64 读取；迁移边界见[发布说明](RELEASE-062-20261205.md)。源码0.6.3-dev.0新增下述RN新鲜窗口，尚未进入正式npm。
+0.6.2新增 processIdentity、recipes、nextSteps 与 base64 读取；迁移边界见[发布说明](RELEASE-062-20261205.md)。0.6.3包含下述RN新鲜窗口及[Catalog/OkHttp关联、观测计划、离线报告](BUSINESS-ANALYSIS-20261206.md)；npm上传状态见[0.6.3发布说明](RELEASE-063-20261206.md)。
 
 ## 开发版：RN新鲜日志窗口
 
-用`guidance.recipe(recipeId="rn-fresh-capture")`取得第五种流程。顶层工具仍为20个；device因新增显式日志写入模式，readOnlyHint=false。
+用`guidance.recipe(recipeId="rn-fresh-capture")`取得新鲜日志流程；当前内置流程共8种。顶层工具仍为20个；device因新增显式日志写入模式，readOnlyHint=false。
 
 1. `device {action:"logcat-start", serial, pid, packageName:"com.facebook.react.uiapp", captureProfile:"rn-owned-v3", allowLogMarker:true, rootRead:false}`。读取任务结果，确认ready=true并保存sessionId。受保护proc按已有授权显式rootRead:true。
 2. 在开始后120秒内操作自有App，并取得真实operationId。
@@ -38,18 +38,18 @@
 | `doctor` | 无；可选 `deep=true` | 默认检查路径；深度模式实际导入 binding、编译 Java 模板、握手 REA | 深度检查返回任务，不连接设备 |
 | `apk` | `inspect`、`signature`、`manifest` | APK ZIP、DEX、ABI、SHA-256、签名和 Manifest 摘要 | 任务报告，不修改输入 |
 | `decode` | `jadx`、`apktool`、`both` | 导出 Java、资源和 smali | 独立任务目录，可部分成功 |
-| `dex` | `classes`、`class`、`method`、`references`、`kotlin` | DEX 类、方法、引用、Kotlin metadata、Compose 候选、JavascriptInterface 声明 | 精确签名、候选位置和 partial |
+| `dex` | `classes`、`class`、`method`、`references`、`kotlin`、`observe-plan` | DEX查询和显式方法观测模板 | 精确签名、原件SHA、候选位置和 partial |
 | `packages` | `inspect`、`validate`、`decode`、`aab-manifests`、`select` | APK/APKS/AAB 集合一致性、split 依赖、设备 spec 选择和聚合分析 | 包名、长版本、证书和依赖错误 |
 | `managed` | `inspect`、`extract` | .NET assembly store、ELF payload、XALZ/XAZS、LZ4/Zstd 有界提取 | 程序集 SHA 和索引来源 |
-| `evidence` | `merge`、`query` | 合并任务证据，按内容哈希、签名、调用 ID 查询 | 节点、边、来源文件和 JSON pointer |
+| `evidence` | `merge`、`query`、`report` | 查询证据并导出Catalog/OkHttp报告和离线包 | 业务结果、节点、边、原件引用和重算一致性 |
 | `webview` | `discover`、`open`、`scripts`、`source`、`dom`、`network`、`body`、`close` | 已开放调试 WebView 的 DOM、脚本、网络和正文 | 同会话、进程代次和敏感头遮蔽 |
 | `search` | 无 | 在已导出的源码中搜索文本或正则 | `file:line` 结果 |
 | `resources` | `strings`、`view-events` | 字符串分页和 XML `android:onClick` 候选 | 声明候选，不证明运行绑定 |
 | `native` | `elf`、`jni`、`open`、`functions`、`function`、`references`、`callers`、`callees`、`providers`、`go`、`rust` | ELF/JNI、Native 函数、调用关系和 provider | 独占 target、伪代码和引用 |
 | `artifact` | `inspect`、`extract` | 产物识别、嵌套包、ABI、框架候选和定向提取 | 内容哈希、容器链和预算 |
 | `script` | `index`、`format`、`map` | JS/TS/JSX/Flow 函数、依赖、调用点和 source map | 静态索引，不执行脚本 |
-| `framework` | `engines`、`probe`、`analyze`、`channels` | Hermes、Flutter、ILSpy、Godot、IL2CPP、Ark 固定 CLI | 引擎身份、输出和兼容警告 |
-| `device` | `list`、`inspect`、`packages`、`processes`、`logcat` | ADB 只读设备、包、进程和日志 | 必须显式 serial |
+| `framework` | `engines`、`probe`、`analyze`、`channels`、`correlate` | 固定框架引擎及显式因果合同 | 引擎身份、关联边界和兼容警告 |
+| `device` | `list`、`inspect`、`packages`、`processes`、`logcat`、`logcat-start`、`logcat-stop` | 设备、进程、日志及自有RN新鲜窗口 | 明确serial；标记写入需allowLogMarker |
 | `frida` | `devices`、`processes`、`attach`、`spawn`、`load`、`runtime`、`java-methods`、`trace-java`、`trace-java-group`、`trace-mono`、`trace-jni`、`trace-native`、`resume`、`status`、`unload`、`close` | Java、JNI、Native、RN Promise、Mono 窄 ABI 和调用范围观测 | script ID、运行事件、调用 ID、partial |
 | `rebuild` | `build`、`sign` | apktool 工程重建、zipalign、签名和复验 | unsigned/signed 制品和证书报告 |
 | `jobs` | `list`、`status`、`cancel` | 任务生命周期 | 状态、错误、完成时间和证据摘要 |

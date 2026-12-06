@@ -6,6 +6,7 @@ import { run, tool, checked } from './process.js';
 import { dexInputSource, snapshotDexInputs, fileIdentity } from './dex-inputs.js';
 import { parseMapping } from './mapping.js';
 import { methodIdentity, parseMethodId, runtimeSelector, normalizeClassName } from './method-id.js';
+import { captureHash } from './correlation-input.js';
 
 export function exactSelector(args) {
   let identity = args.methodId ? parseMethodId(args.methodId) : null;
@@ -103,8 +104,10 @@ export async function rawDexQuery(context, args) {
     report.partial ||= prepared.partial;
     if (selectionIncomplete || prepared.partial) report.resolution = { ...report.resolution, status: 'unknown', reason: 'input-or-selection-incomplete' };
     if (mapping) report.mapping.input = mapping.identity;
-    await fs.writeFile(reportFile, serializeDexReport(report));
-    return { report: 'dex.json', nextSteps: [{tool:'artifacts',arguments:{action:'read',jobId:path.basename(dir),path:'dex.json'}}], kind: 'raw-dex-query', classes: report.classes.length, methods: report.methods.length, references: report.references.length,
+    // long: 摘要固定最终正文，后续观测计划可以识别方法身份被替换的持久化报告。
+    const serialized=serializeDexReport(report);
+    await fs.writeFile(reportFile, serialized);
+    return { report: 'dex.json', reportSha256:captureHash(Buffer.from(serialized)), reportBytes:Buffer.byteLength(serialized), nextSteps: [{tool:'artifacts',arguments:{action:'read',jobId:path.basename(dir),path:'dex.json'}}], kind: 'raw-dex-query', classes: report.classes.length, methods: report.methods.length, references: report.references.length,
       resolution: report.resolution, inputs: report.inputs, mapping: report.mapping, partial: report.partial, sourceArtifact: report.sourceArtifact };
   });
 }

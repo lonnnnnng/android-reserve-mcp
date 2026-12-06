@@ -10,6 +10,7 @@ const response=checked(await run(await tool('npm'),['pack','--dry-run','--ignore
 assert.equal(response.truncated,false);
 const [pack]=JSON.parse(response.stdout),names=new Set(pack.files.map(f=>f.path));
 assert.equal(pack.name,'android-reserve-mcp');assert.equal(pack.version,VERSION);
+for(const required of ['src/core/business-input.js','src/core/catalog-correlation.js','src/core/java-events.js','src/core/observe-plan.js','src/core/okhttp-correlation.js','src/core/business-report.js','src/core/replay.js','helpers/business-dom.py','docs/BUSINESS-ANALYSIS-20261206.md'])assert.ok(names.has(required),'缺少业务分析运行/说明文件：'+required);
 for(const required of ['README.md','README.zh-CN.md','src/cli.js','src/server.js','src/core/evidence.js','src/core/process-identity.js','src/core/recipes.js','src/core/utf8-page.js','src/core/webview.js','src/core/deadline.js','src/core/diagnostics.js','helpers/java-compatibility.js','helpers/MetadataInspect.java','helpers/flutter-channels.py','helpers/package-set.py','helpers/assembly-store.py','helpers/java-loaders.js','helpers/java-group-observer.js','helpers/mono-observer.js','src/core/mono-agent.js','docs/DYNAMIC-CORRELATION.md','helpers/artifact.py','docs/ADVANCED-ANALYSIS.md'])assert.ok(names.has(required),'缺少运行/说明文件：'+required);
 for(const name of names){
   assert.ok(!path.isAbsolute(name)&&!name.split('/').includes('..'),'发布路径越界：'+name);

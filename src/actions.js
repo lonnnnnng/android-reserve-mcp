@@ -22,6 +22,7 @@ import { assertJavaCompatibility } from '../helpers/java-compatibility.js';
 import { withDeadline } from './core/deadline.js';
 import { deepDiagnostics } from './core/diagnostics.js';
 import { rawDexQuery } from './core/dex-query.js';
+import { observePlan } from './core/observe-plan.js';
 import { prepareJavaCompatibility } from './core/java-profile.js';
 import { deviceAdb, readProcessIdentity, readBootId, sameProcess, identityError, validPackage } from './core/process-identity.js';
 import { WebViews } from './core/webview.js';
@@ -157,6 +158,7 @@ export async function decode(context, args) {
 }
 
 export async function dex(context, args) {
+  if (args.action === 'observe-plan') return observePlan(context,args);
   if (args.action === 'kotlin') return kotlinMetadata(context, args);
   if (args.methodId || args.descriptor || args.definitionId || args.packageJobId || args.mappingPath || args.members || args.includeSource) return rawDexQuery(context, args);
   const input = await context.paths.input(args.path, { directory: null });

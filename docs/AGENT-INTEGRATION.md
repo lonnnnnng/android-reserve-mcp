@@ -2,7 +2,7 @@
 
 `android-reserve-mcp` 是一个本地 MCP stdio 服务。Agent 启动一个 Node.js 子进程，通过标准输入输出调用它；当前项目没有把 MCP 协议暴露成公网 HTTP 服务。需要远程使用时，应在运行 Agent 的机器上部署本项目，或另外部署受控的 MCP 网关。
 
-目标正式版本：`0.6.2`，GitHub与npm均已发布。当前源码开发版`0.6.3-dev.0`尚未发布。要求 Node.js `>=26.12.1`。
+GitHub/源码版本：`0.6.3`；npm及已验证客户端pin仍为`0.6.2`，0.6.3由维护者手动上传。要求 Node.js `>=26.12.1`。迁移与发布状态见[0.6.3发布说明](RELEASE-063-20261206.md)。
 
 ## 通用准备
 
@@ -11,10 +11,10 @@ npm install -g android-reserve-mcp@0.6.2
 node "$(npm root -g)/android-reserve-mcp/src/cli.js" --version
 ```
 
-需要当前 `0.6.2` 源码时，使用 GitHub tag：
+需要当前 `0.6.3` 源码时，使用 GitHub tag：
 
 ```zsh
-git clone --branch v0.6.2 https://github.com/lonnnnnng/android-reserve-mcp.git
+git clone --branch v0.6.3 https://github.com/lonnnnnng/android-reserve-mcp.git
 cd android-reserve-mcp
 npm ci --ignore-scripts
 ```
@@ -218,4 +218,4 @@ Pi 的项目级 MCP 只有在项目被信任后才会连接；未信任时 `pi m
 
 2026-12-06已备份两套配置，OpenCode/Pi正式pin均升级为npm 0.6.2，各自实际npx命令返回0.6.2。OpenCode隔离载入正式服务条目后connected；Pi实际codemode → pi-mcp-adapter 7.0.1 → 已发布MCP验证了doctor、四种recipe、静态APK任务、jobs状态及artifacts分页。Pi此次不调用模型；已有会话需重启。allowedRoots、workspace、其他服务/provider和Pi codemode设置保持原值。证据见[本轮进展](NEXT-ITERATION-20261206.md)。
 
-新鲜RN窗口及第五种recipe属于源码0.6.3-dev.0，正式0.6.2客户端暂不包含。需要体验时用独立源码实例和workspace；不要把正式客户端pin指向未发布版本。
+0.6.3包含RN新鲜窗口、Catalog/OkHttp关联、观测计划及8种recipe；npm 0.6.2客户端暂不包含。npm上传并核对制品后再升级客户端pin；当前可使用v0.6.3源码或GitHub发行tarball与独立workspace。

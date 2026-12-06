@@ -1,6 +1,6 @@
 {
   "name": "android-reserve-mcp",
-  "version": "0.6.3-dev.0",
+  "version": "0.6.3",
   "description": "Focused Android reverse-engineering MCP with bounded artifacts and a lazy analysis backend",
   "type": "module",
   "bin": {
@@ -72,7 +72,7 @@
   },
   "overrides": {
     "frida": {
-      "minimatch": "11.0.1"
+      "minimatch": "11.0.10"
     }
   },
   "allowScripts": {

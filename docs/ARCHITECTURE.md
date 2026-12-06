@@ -78,3 +78,9 @@ recipes.js随包提供固定工作流；Jobs给出可执行nextSteps，artifact�
 ## 0.6.3-dev.0新鲜日志窗口
 
 logcat-window.js只为自有RNTester创建本实例持有的有界窗口，最多8个、120秒，不持有常驻ADB进程。显式allowLogMarker后向main写随机BEGIN，确认可见及同进程身份才返回ready；stop只接受窗口ID，写一次END并读取main固定tag，前后代次一致才进入来源验证。边界最多读三次，避免异步入缓冲的短暂不可见；不重复写边界、不清缓冲。读取上限512000字节，窗口内最多500行，超限/边界缺失/历史输入不生成通过链。取消释放预留，队列未接受stop时可重试，接受后一次性消费。完整原文与行号保留；共享进程、同窗口和自有六阶段协议分别核对，不承诺日志从未丢失或恶意来源认证。
+
+## 0.6.3-dev.1业务证据
+
+business-input.js固定Catalog角色文件，catalog-correlation.js按真实请求ID连接CDP正文、精确Java调用/正常回执及DOM，business-dom.py只识别可用库存节点。java-events.js核对线程栈与调用帧；okhttp-correlation.js只支持固定自有OkHttp4.12.0样本，依赖JNI同Call身份连接异步回调。
+
+observe-plan.js核对原始DEX摘要与正文SHA后生成参数模板；不执行模板。business-report.js导出业务状态、数值、错误观测和可追溯引用，replay.js保留4MiB原件并限制封套16MiB。重算比较业务结论，引用重新归属本次任务；哈希用于完整性检查，不认证外部来源。完整合同见[业务分析说明](BUSINESS-ANALYSIS-20261206.md)。

@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "0.6.3",
+  "date": "2026-12-06",
+  "scope": "195 tests and actual release tarball installation; no new device operation",
+  "implementationEvidence": ["business-closeout-20261206.json", "followup-20261206.json"],
+  "checks": {
+    "tests": {"command": "npm test", "expectedPassed": 195, "log": "output/releases/v0.6.3/tests-final.log"},
+    "syntax": {"command": "npm run check", "log": "output/releases/v0.6.3/check-final.log"},
+    "pack": {"command": "npm run check:pack", "log": "output/releases/v0.6.3/pack-final.log"},
+    "fullInstall": {"command": "npm run smoke:release:full", "log": "output/releases/v0.6.3/full-install-final.log", "report": "output/releases/v0.6.3/full-install-validation.json", "coverage": ["20 tools", "8 recipes", "DEX observe-plan", "Catalog report/replay", "OkHttp report/replay", "Frida 17.26.3 and 17.23.2 imports", "Java template compiler", "REA 6.9.0 handshake", "confirmed shutdown"]},
+    "audit": {"command": "npm audit --omit=dev --package-lock-only --json", "vulnerabilities": 0, "log": "output/releases/v0.6.3/audit-fixed.json", "crossSpawn": "7.1.2", "fridaMinimatchOverride": "11.0.10"}
+  },
+  "release": {"url": "https://github.com/lonnnnnng/android-reserve-mcp/releases/tag/v0.6.3", "tag": "v0.6.3", "assets": ["android-reserve-mcp-0.6.3.tgz", "SHA256SUMS"], "localDirectory": "output/releases/v0.6.3", "ciTrigger": "release.published only"},
+  "publicationPolicy": {"github": "maintainer workflow", "npm": "manual by user from the identical verified GitHub tarball", "formalClientPins": "0.6.2 until npm publication and client verification"},
+  "limitations": ["Fixed owned Catalog and OkHttp 4.12.0 contracts only", "Saved POCO captures reanalysed; no new runtime/device validation", "Pi incremental SDK acceptance did not use a model", "No cross-device/ROM matrix", "GitHub/npm/client acceptance are independent statuses", "SHA detects changes but does not authenticate runtime origins"]
+}

@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
-import { createContext, webview, frida, device, dex, apk as apkTool } from '../src/actions.js';
+import { createContext, webview, frida, device, dex, framework, evidence, apk as apkTool } from '../src/actions.js';
 import { parseMapping } from '../src/core/mapping.js';
 import { sameProcess } from '../src/core/process-identity.js';
 import { run, checked, tool } from '../src/core/process.js';
@@ -29,6 +29,8 @@ try{
  await complete(apkTool,{action:'signature',path:apk});
  const methodsJob=await complete(dex,{action:'class',path:apk,mappingPath,className:mapping.aliases.get('dev.androidreserve.catalog.StockStore')}),methods=JSON.parse(await fs.readFile(path.join(methodsJob.job.dir,methodsJob.value.report))).methods;
  const hooks=['selectProduct','updateInventory'].map(id=>{const row=methods.find(m=>m.mapping?.originalMethodName===id);assert.ok(row);return{id,...row.runtimeSelector,captureReceiver:true};});
+ const methodIds=['selectProduct','updateInventory'].map(name=>methods.find(m=>m.mapping?.originalMethodName===name).methodId);
+ const observationPlan=await complete(dex,{action:'observe-plan',sourceJobId:methodsJob.job.id,methodIds});assert.equal(observationPlan.value.partial,false);
  assert.ok(hooks.every(h=>h.className!=='dev.androidreserve.catalog.StockStore'));
  await fs.writeFile(path.join(root,'trace-config.json'),JSON.stringify({javaHooks:hooks},null,2));
  server=await startCatalogServer(path.join(build,'app/src/main/assets'));
@@ -104,11 +106,21 @@ try{
   assert.ok(html.includes('可售库存：7 件')&&html.includes('data-sku="41"')&&html.includes('data-request-id="'+requestId+'"'));assert.ok(!html.includes(failedInventory.requestId));
   requestLinks.push({serverRequestId:requestId,cdpRequestId:body.requestId,bodyJobId:body.jobId,bodySha256:body.sha256,invocationId:enter.invocationId,receiverObjectId:enter.receiverIdentity.objectId,receipt,domJobId:dom.jobId,domSha256:dom.sha256});
  }
+ const inventoryIds=new Set(rows.filter(row=>row.url.includes('/api/inventory/')).map(row=>row.requestId));
+ const catalogArgs={action:'correlate',profile:'webview',contract:'catalog-request-v1',scriptId,methodId:methodIds[1],sourceJobs:{open:opened.job.id,source:source.job.id,network:network.job.id,frida:status.job.id,dex:methodsJob.job.id,body:bodies.filter(b=>inventoryIds.has(b.requestId)).map(b=>b.jobId),dom:requestLinks.map(link=>link.domJobId)}};
+ // long: 在同一活会话故意省略一份正文，验证补采指向真实requestId，再消费补读任务而非伪造正文。
+ const missingArgs=structuredClone(catalogArgs);missingArgs.sourceJobs.body.splice(1,1);
+ const missingStart=await framework(context,missingArgs);let missing;
+ for(let i=0;i<120;i++){missing=await context.jobs.get(missingStart.id);if(!['running','queued'].includes(missing.state))break;await new Promise(r=>setTimeout(r,50));}
+ assert.equal(missing.state,'partial',missing.error);const missingResult=JSON.parse(await fs.readFile(path.join(missing.dir,'result.json')));assert.equal(missingResult.nextSteps.length,1);
+ const recovered=await complete(webview,missingResult.nextSteps[0].arguments);catalogArgs.sourceJobs.body[1]=recovered.job.id;
+ const linked=await complete(framework,catalogArgs);assert.equal(linked.value.status,'passed');assert.equal(linked.value.operations.length,2);
+ const reportJob=await complete(evidence,{action:'report',sourceJobId:linked.job.id}),replay=await complete(framework,{action:'correlate',profile:'webview',path:reportJob.value.replayPath});assert.equal(replay.value.replay.matchedExpected,true);
  await tap('#back');await snapshot('back-to-list','查看详情');
- report={passed:true,serial,pid,processIdentity:opened.value.processIdentity,manifest,mappingId:mapping.metadata.mapId,markers,sourceJobId:source.job.id,networkJobId:network.job.id,logcatJobId:logs.job.id,fridaJobId:status.job.id,errorFridaJobId:errorStatus.job.id,scriptId,selectors:hooks,bodies,snapshots,requestLinks,
+ report={passed:true,serial,pid,processIdentity:opened.value.processIdentity,manifest,mappingId:mapping.metadata.mapId,markers,sourceJobId:source.job.id,networkJobId:network.job.id,logcatJobId:logs.job.id,fridaJobId:status.job.id,errorFridaJobId:errorStatus.job.id,scriptId,selectors:hooks,bodies,snapshots,requestLinks,formalCorrelation:{args:catalogArgs,jobId:linked.job.id,result:linked.value,missingJobId:missing.id,recovery:missingResult.nextSteps[0],reportJobId:reportJob.job.id,replayJobId:replay.job.id,replayMatched:true},observationPlanJobId:observationPlan.job.id,
   proven:['同一设备启动和进程代次内的WebView与Frida采集','CDP requestId到initiator scriptId及已取源码SHA','HTTP响应X-Request-ID与服务端日志、响应正文SHA一致','R8 marker/mapping与DEX runtimeSelector；Java精确调用和正常返回','同一StockStore receiver对象上的选择/库存写入方法收到参数并正常返回（不认证磁盘持久化）','真实点击后的列表、详情、503错误、重试成功、库存更新及返回列表快照'],
   requestIdentityProof:'两次相同库存值的不同真实HTTP响应ID，分别贯穿CDP响应/服务端正文SHA、精确Java入参及同调用正常返回回执、对应DOM快照；503没有缓存更新',
-  candidates:['JS Promise调度与JS到Java的连续执行栈未独立观测；显式HTTP身份传播不等于任意调度器的完整因果','响应到DOM写入的具体执行帧未采集；DOM属性证明快照中的身份一致'],limitations:['自有Release验证App显式开放WebView调试、HTTP明文与限定keep规则','单POCO、单进程、单DEX业务样本；不是任意第三方生产App验收','报告由smoke直接校验，尚不是framework.correlate的通用业务合同','源码可重新构建，但debug签名/工具环境变化不承诺APK字节复现'],records};
+  candidates:['JS Promise调度与JS到Java的连续执行栈未独立观测；显式HTTP身份传播不等于任意调度器的完整因果','响应到DOM写入的具体执行帧未采集；DOM属性证明快照中的身份一致'],limitations:['自有Release验证App显式开放WebView调试、HTTP明文与限定keep规则','单POCO、单进程、单DEX业务样本；不是任意第三方生产App验收','正式catalog-request-v1仍固定自有源码与协议；不泛化任意业务App','源码可重新构建，但debug签名/工具环境变化不承诺APK字节复现'],records};
 }catch(error){report.error=String(error.stack||error);throw error;}
 finally{
  const cleanupErrors=[];

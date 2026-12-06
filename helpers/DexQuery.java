@@ -128,7 +128,13 @@ public class DexQuery {
           if (++visitedMethods > 1000000) { incomplete("100万方法遍历预算耗尽"); return; }
           Map<String,Object> row = methodRow(method,origin,group,encodedIndex++);
           if (name.equals(owner) && symbolicMethod(row)) candidate(targetMethods,row);
-          if (action.equals("classes") ? chosen : name.equals(owner) && (action.equals("class") ? chosen : selectedMethod(row))) keep(methods,row);
+          if (action.equals("classes") ? chosen : name.equals(owner) && (action.equals("class") ? chosen : selectedMethod(row))) {
+            // long: 只解析保留候选的桥接注解，避免无关百万方法遍历放大开销；注解是声明，不证明页面实际调用。
+            boolean javascriptInterface=false;
+            for (Annotation annotation : method.getAnnotations()) if (annotation.getType().equals("Landroid/webkit/JavascriptInterface;")) javascriptInterface=true;
+            row.put("javascriptInterface",javascriptInterface); row.put("isNative",(method.getAccessFlags() & 0x100)!=0);
+            keep(methods,row);
+          }
           if (action.equals("references") && instructions <= 2000000) visitReferences(method,row);
         }
       }

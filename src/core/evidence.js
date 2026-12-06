@@ -1,4 +1,5 @@
 import { validProcessIdentity } from './process-identity.js';
+import { businessReport } from './business-report.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -290,6 +291,7 @@ export async function evidenceForJob(job, result) {
 }
 
 export async function evidence(context,args){
+  if(args.action==='report')return businessReport(context,args);
   if(args.action==='query'){
     const job=await context.jobs.get(args.graphJobId),file=await context.paths.artifact(job.dir,'graph.json');
     if((await fs.stat(file)).size>32*1024*1024)throw new Error('证据图超过32MiB');

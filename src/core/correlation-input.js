@@ -46,11 +46,12 @@ export function fridaCapture(value,scriptId) {
   if(!selected.length)throw new Error('状态快照中没有指定scriptId的消息');
   if(observation.messages_truncated!==false||record.partial||observation.partial||value.isError)reasons.push('source-capture-incomplete');
   if(selected.some(({message})=>message.type!=='send'||typeof message.payload?.event!=='string'||message.partial||Object.entries(message).some(([key,v])=>(key==='truncated'||key.endsWith('_truncated'))&&v!==false)))reasons.push('source-message-incomplete');
-  const events=selected.filter(({message})=>typeof message.payload?.event==='string').map(({message})=>message.payload);
+  const eventMessages=selected.filter(({message})=>typeof message.payload?.event==='string');
+  const events=eventMessages.map(({message})=>message.payload);
   if (!validProcessIdentity(value.processIdentity)) reasons.push('source-process-identity-unverified');
   else if (value.processIdentity.pid !== observation.pid || value.processIdentity.serial !== observation.device_id) reasons.push('source-process-identity-mismatch');
   if(events.some(event=>event.pid!==observation.pid))reasons.push('source-process-mismatch');
-  return{events,reasons,source:{processIdentity:value.processIdentity,scriptId,sessionId:observation.session_id,deviceId:observation.device_id,pid:observation.pid,messageIndices:selected.map(({index})=>index)}};
+  return{events,reasons,source:{processIdentity:value.processIdentity,scriptId,sessionId:observation.session_id,deviceId:observation.device_id,pid:observation.pid,messageIndices:eventMessages.map(({index})=>index)}};
 }
 
 export async function captureWebviewJobs(context,args) {

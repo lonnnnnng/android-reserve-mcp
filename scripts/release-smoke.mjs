@@ -8,6 +8,9 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { run, checked, tool } from '../src/core/process.js';
 import { VERSION } from '../src/version.js';
+import {catalogFixture} from '../test/fixtures/catalog.js';
+import {okhttpEvents} from '../test/fixtures/okhttp.js';
+import {waitForJob} from '../test/job-wait.js';
 
 const root=fileURLToPath(new URL('..',import.meta.url));
 const full=process.argv.includes('--full');
@@ -51,6 +54,17 @@ try{
   }
   const cli=path.join(temporary,'node_modules/android-reserve-mcp/src/cli.js');
   await fs.access(cli);
+  // long: 用安装包登记确定性来源任务，再从真实stdio入口消费；不连接设备，也不把协议样本当真机证据。
+  const installedActions=await import(pathToFileURL(path.join(path.dirname(cli),'actions.js')).href);
+  const seed=await installedActions.createContext({workspace:path.join(temporary,'workspace'),allowedRoots:[temporary],disabled:true}),fixture=catalogFixture(),sourceJobs={body:[],dom:[]};
+  try{
+    for(const [role,record]of Object.entries(fixture.records)){
+      const label=role==='frida'?'Frida status':role==='dex'?'原始DEX class':'WebView '+role.replace(/\d+$/,'');
+      const job=await waitForJob(seed.jobs,await seed.jobs.start(label,async(_,dir)=>{if(record.text!==undefined)await fs.writeFile(path.join(dir,record.artifact.artifact),record.text);return record.value;}));
+      if(job.state!=='succeeded')throw new Error('发行包来源任务登记失败');
+      if(/^(body|dom)/.test(role))sourceJobs[role.replace(/\d+$/,'')].push(job.id);else sourceJobs[role]=job.id;
+    }
+  }finally{await seed.close();}
   const transport=new StdioClientTransport({command:process.execPath,args:[cli,'--allowedRoots',temporary,'--workspace',path.join(temporary,'workspace'),...(full?[]:['--no-rea'])],cwd:temporary,stderr:'pipe'});
   let serverLog='';transport.stderr?.on('data',chunk=>{serverLog=(serverLog+String(chunk)).slice(-32000);});
   await client.connect(transport);connected=true;
@@ -59,7 +73,7 @@ try{
   if(client.getServerVersion().version!==VERSION)throw new Error('发行包stdio版本与源码版本不一致');
   report.checks.protocol={version:VERSION,tools:tools.tools.length};
   const recipesResponse=await client.callTool({name:'guidance',arguments:{action:'recipes'}});
-  const recipes=JSON.parse(recipesResponse.content[0].text);if(recipesResponse.isError||recipes.recipes.length!==5||!recipes.recipes.some(row=>row.id==='rn-fresh-capture'))throw new Error('发行包内置工作流缺失');
+  const recipes=JSON.parse(recipesResponse.content[0].text);if(recipesResponse.isError||recipes.recipes.length!==8||!recipes.recipes.some(row=>row.id==='rn-fresh-capture'))throw new Error('发行包内置工作流缺失');
   const follow=recipes.nextSteps[0],recipeResponse=await client.callTool({name:follow.tool,arguments:follow.arguments});
   if(recipeResponse.isError||JSON.parse(recipeResponse.content[0].text).id!=='apk-triage')throw new Error('发行包工作流nextSteps不可执行');
   report.checks.recipes={count:recipes.recipes.length,personalSkillsRequired:false};
@@ -85,6 +99,33 @@ try{
   const causal=JSON.parse(await fs.readFile(path.join(temporary,'workspace/jobs',correlatedJob.id,'result.json')));
   if(causal.status!=='passed'||causal.chain.length!==5)throw new Error('发行包没有完整验证显式六阶段');
   report.checks.frameworkCorrelation={status:causal.status,contract:causal.contract,edges:causal.chain.length};
+  const complete=async(name,args)=>{
+    const response=await client.callTool({name,arguments:args});
+    // long: schema失败返回协议错误文本，先报告原错误，避免JSON解析异常遮住真正的验收阻塞。
+    if(response.isError)throw new Error(name+'调用失败：'+JSON.stringify(response.content));
+    const started=JSON.parse(response.content[0].text);
+    if(!started.id)throw new Error(name+'调用缺少任务ID：'+JSON.stringify(started));
+    let job;const deadline=Date.now()+15000;
+    do{job=JSON.parse((await client.callTool({name:'jobs',arguments:{action:'status',jobId:started.id}})).content[0].text);if(!['queued','running'].includes(job.state))break;await new Promise(resolve=>setTimeout(resolve,30));}while(Date.now()<deadline);
+    if(job.state!=='succeeded')throw new Error(name+'验收失败：'+JSON.stringify(job));
+    return {job,result:JSON.parse(await fs.readFile(path.join(temporary,'workspace/jobs',job.id,'result.json')))};
+  };
+  const plan=await complete('dex',{action:'observe-plan',sourceJobId:sourceJobs.dex,methodIds:[fixture.methodId]});
+  if(plan.result.templates.length!==1)throw new Error('发行包观测计划缺少精确方法模板');
+  report.checks.observePlan={templates:plan.result.templates.length,automaticInjection:false};
+  const okhttpFile=path.join(temporary,'owned-okhttp-events.json');await fs.writeFile(okhttpFile,JSON.stringify({events:okhttpEvents()}));
+  report.checks.business=[];
+  for(const args of [{action:'correlate',profile:'webview',contract:fixture.contract,scriptId:fixture.scriptId,methodId:fixture.methodId,sourceJobs},{action:'correlate',profile:'okhttp',path:okhttpFile}]){
+    const linked=await complete('framework',args),exported=await complete('evidence',{action:'report',sourceJobId:linked.job.id});
+    if(linked.result.status!=='passed'||linked.result.operations.length!==(args.profile==='okhttp'?3:2)||linked.result.chain.length!==6)throw new Error('发行包业务结果数量或状态不符');
+    const replayed=await complete('framework',{action:'correlate',profile:args.profile,path:exported.result.replayPath});
+    if(!replayed.result.replay.matchedExpected)throw new Error('发行包业务重算不一致');
+    let read={action:'read',jobId:exported.job.id,path:'report.md',limit:512},pages=0,markdown='';
+    while(read){const response=await client.callTool({name:'artifacts',arguments:read});if(response.isError)throw new Error('报告分页失败');const page=JSON.parse(response.content[0].text);markdown+=page.text;read=page.nextSteps?.[0]?.arguments;if(++pages>100)throw new Error('报告分页超预算');}
+    if(pages<2||!markdown.includes(linked.result.contract))throw new Error('发行包报告正文不完整');
+    if(args.profile==='okhttp'&&(!markdown.includes('503')||!markdown.includes('ConnectException')))throw new Error('发行包报告遗漏HTTP错误或传输失败');
+    report.checks.business.push({contract:linked.result.contract,operations:linked.result.operations.length,edges:linked.result.chain.length,replayMatched:true,reportPages:pages});
+  }
   if(full){
     const response=await client.callTool({name:'doctor',arguments:{deep:true,timeoutSeconds:120}}),started=JSON.parse(response.content[0].text);
     if(response.isError||!started.id)throw new Error('无法启动发行包深度检查');

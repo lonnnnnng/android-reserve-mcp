@@ -38,7 +38,7 @@ test('真实 stdio 握手、分组工具、APK/Manifest任务、分页及错误�
       return { ...JSON.parse(result.content[0].text), isError: result.isError };
     };
     const recipes = await call('guidance', {action:'recipes'});
-    assert.equal(recipes.recipes.length,5);
+    assert.equal(recipes.recipes.length,8);
     const deviceTool=list.tools.find(t=>t.name==='device');
     assert.equal(deviceTool.annotations.readOnlyHint,false);
     assert.ok(deviceTool.inputSchema.properties.action.enum.includes('logcat-start'));

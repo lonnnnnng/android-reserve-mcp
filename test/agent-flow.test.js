@@ -9,7 +9,7 @@ import {waitForJob} from './job-wait.js';
 test('内置流程无个人Skill依赖，任务nextSteps可以直接执行并分页还原UTF-8 JSON',async()=>{
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'reserve-flow-')),c=await createContext({workspace:root,allowedRoots:[root],skillRoots:[],disabled:true});
  try{
-  const catalog=await guidance(c,{action:'recipes'});assert.equal(catalog.recipes.length,5);
+  const catalog=await guidance(c,{action:'recipes'});assert.equal(catalog.recipes.length,8);
   for(const step of catalog.nextSteps){const recipe=await guidance(c,step.arguments);assert.ok(recipe.steps.length&&recipe.completeWhen.length);}
   const initial=await c.jobs.start('utf8 fixture',async()=>({中文:'库存🧭已更新',amount:7}));
   const followed=await jobAction(c,initial.nextSteps[0].arguments);assert.equal(followed.id,initial.id);

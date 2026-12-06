@@ -1,8 +1,16 @@
 # 变更记录
 
-## 0.6.3-dev.0 — 未发布
+## 0.6.3 — 2026-12-06
 
-- OpenCode/Pi升级并固定已发布0.6.2；npm与GitHub制品一致，Pi codemode验证doctor、recipes、任务状态与分页。
+- 更新cross-spawn锁版本至7.1.2、Frida minimatch覆盖至11.0.10，发布前依赖审计为0；发布和迁移见`docs/RELEASE-063-20261206.md`。
+- Catalog新增`catalog-request-v1`正式合同：固定角色原件、进程/会话/源码/原始DEX身份，按真实请求ID核对正文、Java正常回执和DOM；缺口区分补读、重采、不支持和冲突。
+- `dex.observe-plan`从完整且唯一的原始DEX class/method报告生成精确Frida模板；摘要新增正文SHA，旧摘要需重跑；模板不自动注入。
+- 固定自有OkHttp 4.12.0样本核对同Call跨线程回调、同线程业务父调用及200/503/连接失败，不泛化任意App或版本。
+- `evidence.report`导出业务结果、错误观测、原件引用、Markdown和离线包；重算比较状态、原因、关系及业务结果，原始输入4MiB、离线包16MiB，引用搬迁后可读取。
+- 内置流程增至8种，仍为20个工具。修复超限JSON诊断、引用角色错配、异常DOM容器、来源与事件类型冲突、混合输入回放及报告遗漏。
+- 交付与验证边界见`docs/BUSINESS-ANALYSIS-20261206.md`；npm由用户手动发布，正式客户端仍使用0.6.2。
+
+- OpenCode/Pi升级并固定已发布0.6.2；npm0.6.2与GitHub v0.6.2制品一致，Pi codemode验证doctor、recipes、任务状态与分页。
 - 自有RN增加logcat-start/stop新鲜main窗口、显式标记许可、120秒期限和起止进程身份；rn-owned-v3按原始行号核对边界内事件，旧v2继续partial。
 - 增加rn-fresh-capture内置流程，device工具声明标记写入副作用；完善取消、排队、边界延迟、截断及预算拒绝。第三方inspector脚本移除点击入口。
 - Catalog真实HTTP请求ID传入Java库存缓存并返回回执，页面消费回执；POCO验证503无缓存更新以及两次同库存、不同请求ID的传播证据，不宣称通用异步执行图。

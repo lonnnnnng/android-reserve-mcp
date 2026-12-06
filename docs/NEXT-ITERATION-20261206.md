@@ -2,6 +2,8 @@
 
 日期：2026-12-06。正式GitHub/npm版本为0.6.2，本轮源码标记0.6.3-dev.0，尚未创建新tag、Release或npm发布。保持20个顶层工具，Unity/Unreal/HarmonyOS NEXT仍暂缓，跨设备/ROM不安排。
 
+后续状态：本文保留dev.0阶段记录；Catalog正式合同、观测计划、OkHttp及报告已进入dev.1，最新收尾见[业务分析增量](BUSINESS-ANALYSIS-20261206.md)。
+
 ## 已发布客户端
 
 npm latest已为0.6.2；下载tarball与GitHub资产逐字节一致，SHA-256为`b39364954280b54387ef5bb7d19deebe66d4ef5e735f40aa45c590d1cf773e8f`。OpenCode/Pi分别备份配置，仅修改android-reserve服务pin，实际命令均返回0.6.2。OpenCode隔离加载正式条目connected；Pi使用实际codemode和pi-mcp-adapter 7.0.1，doctor、四个recipe、APK任务、状态和多页读取通过。此次Pi是确定性SDK调用，没有新的模型推理验收。已有会话需重启。

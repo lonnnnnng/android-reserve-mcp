@@ -1,0 +1,212 @@
+{
+  "schema": 1,
+  "date": "2026-12-06",
+  "version": "0.6.3-dev.1",
+  "status": "development-closeout-passed",
+  "published": false,
+  "formalClients": "0.6.2 unchanged",
+  "baseCommit": "d21cb4dc77bbdbdca6edfdbe7a1e2f6f65e6614a",
+  "workingTree": "uncommitted implementation retained",
+  "codeManifest": {
+    "path": "output/business-closeout-20261206/code-manifest.json",
+    "sha256": "63ce5e90e2c34f6f17093534e2e1d7ea3a50a79abcff664972630c33b39757ce",
+    "files": 196
+  },
+  "checks": {
+    "tests": {
+      "command": "npm test",
+      "passed": 195,
+      "failed": 0,
+      "log": "output/business-closeout-20261206/tests-final-r2.log"
+    },
+    "syntax": {
+      "command": "npm run check",
+      "passed": true,
+      "log": "output/business-closeout-20261206/check-final.log",
+      "finalSmokeSyntax": "node --check scripts/release-smoke.mjs passed"
+    },
+    "packageManifest": {
+      "command": "npm run check:pack",
+      "passed": true,
+      "log": "output/business-closeout-20261206/pack-final.log"
+    },
+    "fullInstall": {
+      "command": "npm run smoke:release:full",
+      "passed": true,
+      "report": "output/business-closeout-20261206/full-install-validation.json",
+      "bindings": [
+        {
+          "path": "node_modules/frida",
+          "version": "17.26.3",
+          "integrity": "sha512-7sDPgoqUpTuB4mHi/0+iyQO/M1gE5tB5SWWAm8PYpG3rXatbtSgOupDwst4nvNe+dYE3OPqdUwSAMsnENW79Mw=="
+        },
+        {
+          "path": "node_modules/rea-agents/node_modules/frida",
+          "version": "17.23.2",
+          "integrity": "sha512-gRCmmTUFdEILyHRN1b66erRoXafwsfWTqXyoBBqkSCFX0Ue7Jhvs/KhA3JO0XrgITNlPd91QAGsFvWzh0mhVgg=="
+        }
+      ],
+      "bindingImports": [
+        {
+          "version": "17.26.3",
+          "status": "verified",
+          "deviceConnected": false
+        },
+        {
+          "version": "17.23.2",
+          "status": "verified",
+          "deviceConnected": false
+        }
+      ],
+      "protocol": {
+        "version": "0.6.3-dev.1",
+        "tools": 20
+      },
+      "recipes": {
+        "count": 8,
+        "personalSkillsRequired": false
+      },
+      "frameworkCorrelation": {
+        "status": "passed",
+        "contract": "rn-owned-v2",
+        "edges": 5
+      },
+      "observePlan": {
+        "templates": 1,
+        "automaticInjection": false
+      },
+      "business": [
+        {
+          "contract": "catalog-request-v1",
+          "operations": 2,
+          "edges": 6,
+          "replayMatched": true,
+          "reportPages": 8
+        },
+        {
+          "contract": "okhttp-owned-v1",
+          "operations": 3,
+          "edges": 6,
+          "replayMatched": true,
+          "reportPages": 9
+        }
+      ],
+      "deep": {
+        "checks": {
+          "fridaBinding": {
+            "status": "verified",
+            "package": "frida",
+            "version": "17.26.3",
+            "implementationSha256": "408959cd8daa899370884ea4c7d763916b1ea2960ef4ce8118956870a600bda9",
+            "deviceConnected": false
+          },
+          "javaCompiler": {
+            "status": "verified",
+            "bridge": {
+              "package": "frida-java-bridge",
+              "version": "7.0.13",
+              "implementationSha256": "f9807d3357fe7743e411fdea5e93313004edf50372f055c2ab86eb513680060f"
+            },
+            "compiler": {
+              "package": "frida-compile",
+              "version": "19.1.0",
+              "implementationSha256": "4368b342a6437d86664d4a50f26ab014aec337ff5871d650e434ea3931e3bde8"
+            },
+            "bundle": "java-compiler/java-observer.bundle.js",
+            "bytes": 485823,
+            "sha256": "ab27f65e9cd37a80e1d2c767cf6888fb15539a16d3349261c7f0253e3ccab697",
+            "injected": false
+          },
+          "rea": {
+            "status": "verified",
+            "server": {
+              "name": "rea",
+              "version": "6.9.0"
+            },
+            "tools": 255,
+            "requiredTools": [
+              "search_android_classes",
+              "inspect_android_class",
+              "inspect_android_method",
+              "trace_android_references",
+              "start_frida_session",
+              "load_frida_script",
+              "close_frida_session"
+            ],
+            "targetOpened": false,
+            "deviceConnected": false
+          }
+        },
+        "partial": false,
+        "scope": "宿主binding导入、固定Java模板实际编译、REA协议握手；不打开APK、不连接设备，不证明Android运行兼容性"
+      },
+      "cleanup": {
+        "records": 2,
+        "confirmed": true
+      }
+    },
+    "pi": {
+      "passed": true,
+      "modelUsed": false,
+      "adapter": "7.0.1",
+      "scope": "actual isolated codemode: doctor, 8 recipes, Catalog correlation, report paging, replay",
+      "report": "output/business-closeout-20261206/pi-closeout-sdk.json"
+    },
+    "savedCaptures": {
+      "passed": true,
+      "mode": "offline reanalysis of saved POCO captures with fresh DEX query; no device operations",
+      "checks": [
+        {
+          "profile": "webview",
+          "source": "output/catalog-formal-device-20261206-r1/work/jobs/9846c0db-0ccc-4172-a26d-b930d377cdb7/correlation-input.json",
+          "sourceSha256": "fb459569a17d22924c61ee4322cc6372fc1c4a6670f0e6de7a216153a76f9c92",
+          "status": "passed",
+          "operations": 2,
+          "edges": 6,
+          "observationCount": 1,
+          "replayMatched": true,
+          "references": 14,
+          "report": "output/business-closeout-20261206/saved-capture-work-v2/jobs/1a06c6b9-e042-4fa1-94c8-f72de2c0e65d/report.md"
+        },
+        {
+          "profile": "okhttp",
+          "source": "output/okhttp-device-20261206-r2/work/jobs/0fd2eb60-9878-48aa-8347-1a192379bb79/correlation-input.json",
+          "sourceSha256": "520a04c4d35e51dadbdb308c071714462f6c112f7976ae5d09f37b23ff1a538c",
+          "status": "passed",
+          "operations": 3,
+          "edges": 6,
+          "observationCount": 0,
+          "replayMatched": true,
+          "references": 18,
+          "report": "output/business-closeout-20261206/saved-capture-work-v2/jobs/db4e0a27-1cf7-48f9-983b-50385145adac/report.md"
+        }
+      ],
+      "report": "output/business-closeout-20261206/saved-capture-validation.json"
+    }
+  },
+  "testedTarball": {
+    "path": "output/business-closeout-20261206/android-reserve-mcp-0.6.3-dev.1.tgz",
+    "sha256": "126eeec5af4e31cf8818362bb668ef0fa02abba76246eccff0e4fad3e8bac11a",
+    "note": "Code tested by full installation; final closeout documentation and evidence index were completed afterwards. Not published."
+  },
+  "resolvedFailures": [
+    {
+      "log": "output/business-stage-20261206/tests-closeout.log",
+      "reason": "Oversized malformed input exposed JSON parsing error before the 4MiB limit; fixed and regression passed."
+    },
+    {
+      "log": "output/business-closeout-20261206/full-install.log",
+      "reason": "Synthetic Catalog scriptId failed MCP UUID validation; fixed fixture and preserved protocol errors; full-install-r2 passed."
+    },
+    {
+      "log": "output/business-closeout-20261206/saved-capture-work/jobs/0d646386-22f5-40ce-ba47-085bb3c8dbb2/result.json",
+      "reason": "Old DEX summary lacked body SHA and Network-only scriptObserved caused a false conflict. Requeried the same hashed APK and compared original initiator fields."
+    }
+  ],
+  "limitations": [
+    "No new device operation in closeout; saved POCO captures were reanalysed with a fresh DEX query.",
+    "Pi validation used deterministic SDK calls without a model.",
+    "Fixed owned Catalog and OkHttp 4.12.0 contracts only; no generic async execution graph or installed APK byte authentication.",
+    "No cross-device/ROM validation, tag, release, npm publish, or formal client upgrade."
+  ]
+}

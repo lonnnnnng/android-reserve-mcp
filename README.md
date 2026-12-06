@@ -1,7 +1,7 @@
 # android-reserve-mcp
 
-> 0.6.2 adds shared process identity, reliable cleanup diagnostics, bundled Agent workflows and lossless artifact paging. See the [release and migration notes](docs/RELEASE-062-20261205.md).
-> npm 0.6.2 is published and the local OpenCode/Pi clients have been verified on it. The source branch is now 0.6.3-dev.0; see the [unreleased progress and evidence](docs/NEXT-ITERATION-20261206.md).
+> 0.6.3 adds fresh RN capture windows, owned Catalog/OkHttp business contracts, DEX observation plans, and portable evidence reports. See the [release and migration notes](docs/RELEASE-063-20261206.md).
+> GitHub version: 0.6.3. npm and the verified local OpenCode/Pi clients remain on 0.6.2 until the maintainer publishes the new tarball.
 
 [简体中文](README.zh-CN.md)
 
@@ -11,16 +11,18 @@
 
 The server does not upload APKs to a cloud service. It does not select devices, install applications, silently inject scripts into third-party APKs, or promote static candidates to runtime facts. Long-running work is stored in a bounded workspace with jobs, logs, reports, and evidence graphs.
 
-Current release: `0.6.2`. Source development version: `0.6.3-dev.0` (unreleased).
+Current GitHub/source release: `0.6.3`. npm: `0.6.2` (0.6.3 manual publication pending).
 
-- GitHub: [v0.6.2](https://github.com/lonnnnnng/android-reserve-mcp/releases/tag/v0.6.2)
+- GitHub: [v0.6.3](https://github.com/lonnnnnng/android-reserve-mcp/releases/tag/v0.6.3)
 - npm: `android-reserve-mcp@0.6.2`
 - Node.js: `>=26.12.1`
 - Top-level MCP tools: 20
 
-npm 0.6.2 and the GitHub release tarball were verified byte-for-byte on 2026-12-06.
+npm 0.6.2 and the GitHub v0.6.2 tarball were verified byte-for-byte on 2026-12-06.
 
 ## Capabilities
+
+Version 0.6.3 adds a formal owned Catalog request/Java receipt/DOM contract, gap recovery guidance, DEX observation plans, a fixed OkHttp 4.12.0 fixture, and portable Markdown/replay reports. There are still 20 tools, with 8 bundled workflows. See the [usage and limits](docs/BUSINESS-ANALYSIS-20261206.md).
 
 ### Android artifacts and static analysis
 
@@ -62,10 +64,10 @@ Each top-level tool selects an operation through an `action` field. The number o
 | `doctor` | `deep: true` option | Checks paths and dependencies; deep mode imports bindings, compiles a Java template, and handshakes with REA |
 | `apk` | `inspect`, `signature`, `manifest` | Reads APK ZIP, DEX, ABI, signature, manifest, and hashes |
 | `decode` | `jadx`, `apktool`, `both` | Exports Java, resources, and smali into an isolated task directory |
-| `dex` | `classes`, `class`, `method`, `references`, `kotlin` | Queries DEX, references, Kotlin metadata, Compose candidates, and annotations |
+| `dex` | `classes`, `class`, `method`, `references`, `kotlin`, `observe-plan` | Queries DEX and creates explicit runtime observation templates |
 | `packages` | `inspect`, `validate`, `decode`, `aab-manifests`, `select` | Validates APKS/AAB/split identity, dependencies, and device selection |
 | `managed` | `inspect`, `extract` | Reads .NET assembly stores, ELF payloads, LZ4/Zstd containers, and bounded indexes |
-| `evidence` | `merge`, `query` | Merges task evidence and queries hashes, signatures, and call IDs |
+| `evidence` | `merge`, `query`, `report` | Queries evidence and exports owned Catalog/OkHttp reports with offline replay |
 | `webview` | `discover`, `open`, `scripts`, `source`, `dom`, `network`, `body`, `close` | Captures an explicitly debuggable WebView |
 | `search` | none | Searches exported source directories for text or regular expressions |
 | `resources` | `strings`, `view-events` | Pages strings and extracts XML `android:onClick` candidates |
@@ -73,7 +75,7 @@ Each top-level tool selects an operation through an `action` field. The number o
 | `artifact` | `inspect`, `extract` | Identifies artifacts, nested packages, ABIs, framework candidates, and targeted extracts |
 | `script` | `index`, `format`, `map` | Statically indexes JS/TS/JSX/Flow functions, call sites, and source maps |
 | `framework` | `engines`, `probe`, `analyze`, `channels`, `correlate` | Runs fixed Hermes, Flutter, ILSpy, Godot, and related framework adapters |
-| `device` | `list`, `inspect`, `packages`, `processes`, `logcat` | Reads an explicitly selected ADB device |
+| `device` | `list`, `inspect`, `packages`, `processes`, `logcat`, `logcat-start`, `logcat-stop` | Reads an explicit ADB device; fresh RN windows require log marker consent |
 | `frida` | `devices`, `processes`, `attach`, `spawn`, `load`, `runtime`, `java-methods`, `trace-java`, `trace-java-group`, `trace-mono`, `trace-jni`, `trace-native`, `resume`, `status`, `unload`, `close` | Observes Java, JNI, Native, Mono, and Promise boundaries |
 | `rebuild` | `build`, `sign` | Rebuilds apktool projects, zipaligns, signs, and verifies artifacts |
 | `jobs` | `list`, `status`, `cancel` | Lists, monitors, cancels, and cleans up long tasks |
@@ -102,7 +104,7 @@ node "$(npm root -g)/android-reserve-mcp/src/cli.js" \
 ### Run from source
 
 ```zsh
-git clone --branch v0.6.2 https://github.com/lonnnnnng/android-reserve-mcp.git
+git clone --branch v0.6.3 https://github.com/lonnnnnng/android-reserve-mcp.git
 cd android-reserve-mcp
 npm ci --ignore-scripts
 node src/cli.js --version

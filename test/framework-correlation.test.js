@@ -71,8 +71,10 @@ test('正式framework关联入口快照输入、输出缺失环节并守住预�
     const partial=await waitForJob(c.jobs,await framework(c,{action:'correlate',profile:'react-native',path:file}));assert.equal(partial.state,'partial');
     await assert.rejects(framework(c,{action:'correlate',profile:'unknown',path:file}),/profile/);
     await assert.rejects(framework(c,{action:'correlate',profile:'compose',path:'/etc/hosts'}),/allowedRoots/);
-    await fs.writeFile(file,' '.repeat(4*1024*1024+1));
-    const huge=await waitForJob(c.jobs,await framework(c,{action:'correlate',profile:'compose',path:file}));assert.equal(huge.state,'failed');assert.match(huge.error,/4MiB/);
+    for(const oversized of [' '.repeat(4*1024*1024+1),JSON.stringify({events:composeCausalFixture(),padding:'x'.repeat(4*1024*1024)})]){
+      await fs.writeFile(file,oversized);
+      const huge=await waitForJob(c.jobs,await framework(c,{action:'correlate',profile:'compose',path:file}));assert.equal(huge.state,'failed');assert.match(huge.error,/4MiB/);
+    }
   } finally {await c.close();}
 });
 
