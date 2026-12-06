@@ -1,7 +1,7 @@
 # android-reserve-mcp
 
 > 0.6.3新增RN新鲜窗口、Catalog/OkHttp业务关联、DEX观测计划和可离线重算报告，见[发布与迁移说明](docs/RELEASE-063-20261206.md)。
-> GitHub与npm 0.6.3均已发布，已核对两端tarball字节一致；本机OpenCode/Pi最后验收的pin为0.6.2。
+> GitHub与npm 0.6.3均已发布，已核对两端tarball字节一致；本机OpenCode/Pi服务pin已升级为0.6.3，并通过连接和确定性SDK验收。
 
 [English](README.md)
 

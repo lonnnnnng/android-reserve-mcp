@@ -2,7 +2,7 @@
 
 `android-reserve-mcp` 是一个本地 MCP stdio 服务。Agent 启动一个 Node.js 子进程，通过标准输入输出调用它；当前项目没有把 MCP 协议暴露成公网 HTTP 服务。需要远程使用时，应在运行 Agent 的机器上部署本项目，或另外部署受控的 MCP 网关。
 
-GitHub、源码及npm版本均为`0.6.3`，已核对发行tarball字节一致；本机OpenCode/Pi最后验收的pin为`0.6.2`。要求 Node.js `>=26.12.1`。迁移与发布状态见[0.6.3发布说明](RELEASE-063-20261206.md)。
+GitHub、源码及npm版本均为`0.6.3`，已核对发行tarball字节一致；本机OpenCode/Pi服务pin已升级并验收`0.6.3`。要求 Node.js `>=26.12.1`。迁移与发布状态见[0.6.3发布说明](RELEASE-063-20261206.md)。
 
 ## 通用准备
 
@@ -218,4 +218,11 @@ Pi 的项目级 MCP 只有在项目被信任后才会连接；未信任时 `pi m
 
 2026-12-06已备份两套配置，OpenCode/Pi正式pin均升级为npm 0.6.2，各自实际npx命令返回0.6.2。OpenCode隔离载入正式服务条目后connected；Pi实际codemode → pi-mcp-adapter 7.0.1 → 已发布MCP验证了doctor、四种recipe、静态APK任务、jobs状态及artifacts分页。Pi此次不调用模型；已有会话需重启。allowedRoots、workspace、其他服务/provider和Pi codemode设置保持原值。证据见[本轮进展](NEXT-ITERATION-20261206.md)。
 
-0.6.3包含RN新鲜窗口、Catalog/OkHttp关联、观测计划及8种recipe。npm 0.6.3已发布并与GitHub资产核对一致，可升级客户端pin后重启验收；本次发布核验未修改客户端配置，0.6.2客户端不包含这些增量。
+0.6.3包含RN新鲜窗口、Catalog/OkHttp关联、观测计划及8种recipe。npm 0.6.3已发布并与GitHub资产核对一致，客户端升级结果见下方验收记录。0.6.2客户端不包含这些增量。
+
+
+## 0.6.3客户端升级验收
+
+2026-12-06已分别备份OpenCode和Pi完整配置，仅将android-reserve的npm包pin从0.6.2改为0.6.3。实际npx命令均返回0.6.3，allowedRoots、workspace、其他服务/provider及Pi codemode保持原值。备份保存在本机服务目录的client-backups中，个人完整配置不进入仓库。
+
+OpenCode1.19.6用正式服务条目的隔离副本确认单服务connected；Pi1.8.0经原有pi-mcp-adapter7.0.1的实际codemode确认doctor0.6.3、8种流程、APK任务、状态与分页、Catalog原件离线重算及含503的报告分页。此次使用确定性SDK调用，没有模型推理或手机操作；验收实例退出清理已确认。已有会话需重启以加载新pin，未强制中断正在运行的客户端。证据见[client-upgrade-063-20261206.json](evidence/client-upgrade-063-20261206.json)。

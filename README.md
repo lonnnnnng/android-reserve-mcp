@@ -1,7 +1,7 @@
 # android-reserve-mcp
 
 > 0.6.3 adds fresh RN capture windows, owned Catalog/OkHttp business contracts, DEX observation plans, and portable evidence reports. See the [release and migration notes](docs/RELEASE-063-20261206.md).
-> GitHub and npm 0.6.3 are published; their tarballs were verified byte-for-byte. The last verified local OpenCode/Pi client pins are 0.6.2.
+> GitHub and npm 0.6.3 are published; their tarballs were verified byte-for-byte. The local OpenCode/Pi service pins are 0.6.3; connection and deterministic SDK checks passed.
 
 [简体中文](README.zh-CN.md)
 

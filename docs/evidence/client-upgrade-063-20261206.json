@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "date": "2026-12-06",
+  "verifiedAt": "2026-12-06T12:36:06.642Z",
+  "mcpVersion": "0.6.3",
+  "status": "passed",
+  "configuration": {
+    "backupCreated": true,
+    "changedOnlyPackagePin": true,
+    "from": "0.6.2",
+    "to": "0.6.3",
+    "otherFieldsUnchanged": true,
+    "piExposure": "codemode",
+    "existingSessionsRequireRestart": true
+  },
+  "OpenCode": {
+    "applicationVersion": "1.19.6",
+    "actualNpxVersion": "0.6.3",
+    "isolatedConnection": {
+      "actualConfigurationEntry": true,
+      "serverCount": 1,
+      "connected": true
+    },
+    "modelUsed": false
+  },
+  "Pi": {
+    "applicationVersion": "1.8.0",
+    "adapter": "7.0.1",
+    "actualNpxVersion": "0.6.3",
+    "sdkCodemode": true,
+    "doctorVersion": "0.6.3",
+    "recipes": 8,
+    "apkTask": {
+      "state": "succeeded",
+      "artifactPages": 2
+    },
+    "catalogReplay": {
+      "status": "passed",
+      "operations": 2,
+      "matchedExpected": true
+    },
+    "businessReport": {
+      "pages": 10,
+      "includesHttpError": true
+    },
+    "modelUsed": false
+  },
+  "cleanup": {
+    "confirmed": true,
+    "shutdownRecords": 5
+  },
+  "logs": {
+    "configuration": "output/client-upgrade-063/config-upgrade.json",
+    "opencodeVersion": "output/client-upgrade-063/opencode-version.log",
+    "opencodeList": "output/client-upgrade-063/opencode-list.log",
+    "piVersion": "output/client-upgrade-063/pi-version.log",
+    "piSdk": "output/client-upgrade-063/pi-codemode-sdk.json",
+    "cleanup": "output/client-upgrade-063/cleanup.json"
+  },
+  "limitations": [
+    "Deterministic SDK and client connection checks without model inference",
+    "Existing running client sessions were not forcibly interrupted; restart to load the new server",
+    "Saved Catalog evidence was replayed; no new device or runtime capture"
+  ],
+  "resolvedValidationFailure": {
+    "log": "output/client-upgrade-063/pi-codemode-r1.log",
+    "cause": "codemode sandbox has no setTimeout; moved bounded polling to outer Node validation host"
+  }
+}
