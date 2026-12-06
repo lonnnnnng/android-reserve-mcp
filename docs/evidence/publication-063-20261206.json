@@ -1,0 +1,140 @@
+{
+  "schema": 1,
+  "date": "2026-12-06",
+  "version": "0.6.3",
+  "release": {
+    "url": "https://github.com/lonnnnnng/android-reserve-mcp/releases/tag/v0.6.3",
+    "published": true,
+    "publishedAt": "2026-12-06T11:17:08Z",
+    "commit": "f3778963b771c183907dcbbc0952fe6f6c59b622",
+    "tag": "v0.6.3",
+    "assets": [
+      {
+        "name": "android-reserve-mcp-0.6.3.tgz",
+        "size": 459425,
+        "digest": "sha256:2db856c2791f91d434762f4e5b72b053b9238706d0b9909a9f2ff279be6cc5a3",
+        "url": "https://github.com/lonnnnnng/android-reserve-mcp/releases/download/v0.6.3/android-reserve-mcp-0.6.3.tgz"
+      },
+      {
+        "name": "SHA256SUMS",
+        "size": 96,
+        "digest": "sha256:70e8d147103b8f83efacc1f0a934fd05a1f7a3b7b04b3c32980c6a8106c52a3c",
+        "url": "https://github.com/lonnnnnng/android-reserve-mcp/releases/download/v0.6.3/SHA256SUMS"
+      }
+    ],
+    "downloadedBytesMatch": true
+  },
+  "localValidation": {
+    "tests": {
+      "passed": 195,
+      "failed": 0
+    },
+    "syntax": true,
+    "packageFileCount": 171,
+    "auditVulnerabilities": 0,
+    "fullInstall": {
+      "passed": true,
+      "protocol": {
+        "version": "0.6.3",
+        "tools": 20
+      },
+      "recipes": {
+        "count": 8,
+        "personalSkillsRequired": false
+      },
+      "business": [
+        {
+          "contract": "catalog-request-v1",
+          "operations": 2,
+          "edges": 6,
+          "replayMatched": true,
+          "reportPages": 8
+        },
+        {
+          "contract": "okhttp-owned-v1",
+          "operations": 3,
+          "edges": 6,
+          "replayMatched": true,
+          "reportPages": 9
+        }
+      ],
+      "bindingImports": [
+        {
+          "version": "17.26.3",
+          "status": "verified",
+          "deviceConnected": false
+        },
+        {
+          "version": "17.23.2",
+          "status": "verified",
+          "deviceConnected": false
+        }
+      ],
+      "deepPartial": false,
+      "cleanup": {
+        "records": 2,
+        "confirmed": true
+      }
+    }
+  },
+  "npm": {
+    "version": "0.6.2",
+    "latest": "0.6.2",
+    "newVersionPublished": false,
+    "manualPublish": true
+  },
+  "artifact": {
+    "path": "output/releases/v0.6.3/android-reserve-mcp-0.6.3.tgz",
+    "sha256": "2db856c2791f91d434762f4e5b72b053b9238706d0b9909a9f2ff279be6cc5a3",
+    "bytes": 459425
+  },
+  "ci": {
+    "id": 47642982376,
+    "url": "https://github.com/lonnnnnng/android-reserve-mcp/actions/runs/47642982376",
+    "status": "completed",
+    "conclusion": "success",
+    "headSha": "f3778963b771c183907dcbbc0952fe6f6c59b622",
+    "createdAt": "2026-12-06T11:17:11Z",
+    "updatedAt": "2026-12-06T11:18:30Z",
+    "jobs": [
+      {
+        "name": "test (ubuntu-latest)",
+        "status": "completed",
+        "conclusion": "success",
+        "startedAt": "2026-12-06T11:17:13Z",
+        "completedAt": "2026-12-06T11:17:51Z"
+      },
+      {
+        "name": "test (macos-latest)",
+        "status": "completed",
+        "conclusion": "success",
+        "startedAt": "2026-12-06T11:17:14Z",
+        "completedAt": "2026-12-06T11:17:57Z"
+      },
+      {
+        "name": "full-install (macos-latest)",
+        "status": "completed",
+        "conclusion": "success",
+        "startedAt": "2026-12-06T11:17:14Z",
+        "completedAt": "2026-12-06T11:18:29Z"
+      },
+      {
+        "name": "full-install (ubuntu-latest)",
+        "status": "completed",
+        "conclusion": "success",
+        "startedAt": "2026-12-06T11:17:13Z",
+        "completedAt": "2026-12-06T11:17:42Z"
+      }
+    ],
+    "platformTests": {
+      "ubuntu": {
+        "passed": 195,
+        "failed": 0
+      },
+      "macos": {
+        "passed": 195,
+        "failed": 0
+      }
+    }
+  }
+}
