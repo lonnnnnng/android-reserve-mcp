@@ -78,10 +78,16 @@
     }
   },
   "npm": {
-    "version": "0.6.2",
-    "latest": "0.6.2",
-    "newVersionPublished": false,
-    "manualPublish": true
+    "version": "0.6.3",
+    "latest": "0.6.3",
+    "newVersionPublished": true,
+    "manualPublish": true,
+    "verifiedAt": "2026-12-06T12:22:18.964Z",
+    "tarball": "https://registry.npmjs.org/android-reserve-mcp/-/android-reserve-mcp-0.6.3.tgz",
+    "integrity": "sha512-X3O/NmLo1DERr1jVXZKCSkW2y+vqOCkHKGVqv5AW//yj2Fi82V1O2CazdSt17V7NFTei3J620SW+7KVQdJBzEg==",
+    "bytes": 459425,
+    "sha256": "2db856c2791f91d434762f4e5b72b053b9238706d0b9909a9f2ff279be6cc5a3",
+    "githubTarballBytesMatch": true
   },
   "artifact": {
     "path": "output/releases/v0.6.3/android-reserve-mcp-0.6.3.tgz",
@@ -136,5 +142,13 @@
         "failed": 0
       }
     }
+  },
+  "clients": {
+    "lastVerifiedPins": {
+      "OpenCode": "0.6.2",
+      "Pi": "0.6.2"
+    },
+    "modifiedDuringNpmPublicationVerification": false,
+    "upgradeAcceptance": "not performed"
   }
 }

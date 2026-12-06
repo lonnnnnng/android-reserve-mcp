@@ -1,7 +1,7 @@
 # android-reserve-mcp
 
 > 0.6.3新增RN新鲜窗口、Catalog/OkHttp业务关联、DEX观测计划和可离线重算报告，见[发布与迁移说明](docs/RELEASE-063-20261206.md)。
-> GitHub版本为0.6.3；npm由维护者手动上传，本机OpenCode/Pi仍固定已验证的0.6.2。
+> GitHub与npm 0.6.3均已发布，已核对两端tarball字节一致；本机OpenCode/Pi最后验收的pin为0.6.2。
 
 [English](README.md)
 
@@ -11,14 +11,14 @@
 
 服务不把 APK 上传到云端，也不会自动选择设备、自动安装应用、静默注入第三方脚本或把静态候选说成运行事实。长任务使用有界 workspace 保存任务、日志、报告和证据图。
 
-当前GitHub/源码版本为 `0.6.3`；npm仍为 `0.6.2`（0.6.3待维护者手动上传）：
+当前GitHub、源码及npm版本均为 `0.6.3`：
 
 - GitHub：[v0.6.3](https://github.com/lonnnnnng/android-reserve-mcp/releases/tag/v0.6.3)
-- npm：`android-reserve-mcp@0.6.2`
+- npm：`android-reserve-mcp@0.6.3`
 - Node.js：`>=26.12.1`
 - MCP 顶层工具：20 个
 
-2026-12-06已核对npm 0.6.2与GitHub v0.6.2 tarball字节完全一致。
+2026-12-06已核对npm 0.6.3与GitHub v0.6.3 tarball字节完全一致。
 
 ## 有什么能力
 
@@ -89,7 +89,7 @@
 ### npm 安装
 
 ```zsh
-npm install -g android-reserve-mcp@0.6.2
+npm install -g android-reserve-mcp@0.6.3
 node "$(npm root -g)/android-reserve-mcp/src/cli.js" --version
 ```
 

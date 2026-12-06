@@ -8,7 +8,7 @@
 - 固定自有OkHttp 4.12.0样本核对同Call跨线程回调、同线程业务父调用及200/503/连接失败，不泛化任意App或版本。
 - `evidence.report`导出业务结果、错误观测、原件引用、Markdown和离线包；重算比较状态、原因、关系及业务结果，原始输入4MiB、离线包16MiB，引用搬迁后可读取。
 - 内置流程增至8种，仍为20个工具。修复超限JSON诊断、引用角色错配、异常DOM容器、来源与事件类型冲突、混合输入回放及报告遗漏。
-- 交付与验证边界见`docs/BUSINESS-ANALYSIS-20261206.md`；npm由用户手动发布，正式客户端仍使用0.6.2。
+- 交付与验证边界见`docs/BUSINESS-ANALYSIS-20261206.md`；GitHub/npm均已发布并核对制品一致，客户端最后验收版本为0.6.2。
 
 - OpenCode/Pi升级并固定已发布0.6.2；npm0.6.2与GitHub v0.6.2制品一致，Pi codemode验证doctor、recipes、任务状态与分页。
 - 自有RN增加logcat-start/stop新鲜main窗口、显式标记许可、120秒期限和起止进程身份；rn-owned-v3按原始行号核对边界内事件，旧v2继续partial。

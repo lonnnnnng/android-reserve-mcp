@@ -1,7 +1,7 @@
 # android-reserve-mcp
 
 > 0.6.3 adds fresh RN capture windows, owned Catalog/OkHttp business contracts, DEX observation plans, and portable evidence reports. See the [release and migration notes](docs/RELEASE-063-20261206.md).
-> GitHub version: 0.6.3. npm and the verified local OpenCode/Pi clients remain on 0.6.2 until the maintainer publishes the new tarball.
+> GitHub and npm 0.6.3 are published; their tarballs were verified byte-for-byte. The last verified local OpenCode/Pi client pins are 0.6.2.
 
 [简体中文](README.zh-CN.md)
 
@@ -11,14 +11,14 @@
 
 The server does not upload APKs to a cloud service. It does not select devices, install applications, silently inject scripts into third-party APKs, or promote static candidates to runtime facts. Long-running work is stored in a bounded workspace with jobs, logs, reports, and evidence graphs.
 
-Current GitHub/source release: `0.6.3`. npm: `0.6.2` (0.6.3 manual publication pending).
+Current GitHub/source/npm release: `0.6.3`.
 
 - GitHub: [v0.6.3](https://github.com/lonnnnnng/android-reserve-mcp/releases/tag/v0.6.3)
-- npm: `android-reserve-mcp@0.6.2`
+- npm: `android-reserve-mcp@0.6.3`
 - Node.js: `>=26.12.1`
 - Top-level MCP tools: 20
 
-npm 0.6.2 and the GitHub v0.6.2 tarball were verified byte-for-byte on 2026-12-06.
+npm 0.6.3 and the GitHub v0.6.3 tarball were verified byte-for-byte on 2026-12-06.
 
 ## Capabilities
 
@@ -89,7 +89,7 @@ See [Tool Reference](docs/TOOL-REFERENCE.md) for complete schemas, examples, and
 ### Install from npm
 
 ```zsh
-npm install -g android-reserve-mcp@0.6.2
+npm install -g android-reserve-mcp@0.6.3
 node "$(npm root -g)/android-reserve-mcp/src/cli.js" --version
 ```
 
